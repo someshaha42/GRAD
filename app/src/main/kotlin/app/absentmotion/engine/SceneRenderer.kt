@@ -119,6 +119,8 @@ internal class SceneRenderer(
     private val typefaceCache = HashMap<String, Typeface>()
 
     fun close() {
+        runCatching { hardwareRenderer?.stop() }
+        runCatching { hardwareRenderer?.setSurface(null) }
         runCatching { reader?.close() }
         reader = null
         runCatching { hardwareRenderer?.destroy() }
@@ -317,13 +319,15 @@ internal class SceneRenderer(
     private fun renderOffscreenHardware(width: Int, height: Int, draw: (Canvas) -> Unit): Bitmap? {
         if (width <= 0 || height <= 0) return null
         return runCatching {
+            val hr = hardwareRenderer ?: HardwareRenderer().also { hardwareRenderer = it }
             if (reader == null || readerW != width || readerH != height) {
+                runCatching { hr.stop() }
+                runCatching { hr.setSurface(null) }
                 reader?.close()
                 reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
                 readerW = width
                 readerH = height
             }
-            val hr = hardwareRenderer ?: HardwareRenderer().also { hardwareRenderer = it }
             val r = reader!!
             hr.setSurface(r.surface)
             val node = RenderNode("am-still").apply {

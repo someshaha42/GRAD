@@ -40,20 +40,39 @@ fun appVersion(): String {
     val context = LocalContext.current
     return androidx.compose.runtime.remember { runCatching { context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0)).versionName }.getOrNull().orEmpty() }
 }
+private class SurfaceSizeTag(var fixedWidth: Int = -1, var fixedHeight: Int = -1)
+
 @androidx.compose.runtime.Composable
 fun SceneSurface(engine: app.absentmotion.engine.EngineThread, divisor: Int, size: androidx.compose.ui.unit.IntSize, modifier: androidx.compose.ui.Modifier, onView: (Any) -> Unit = {}) {
     androidx.compose.ui.viewinterop.AndroidView(modifier = modifier, factory = { context ->
         android.view.SurfaceView(context).apply {
+            tag = SurfaceSizeTag()
             onView(this)
             holder.addCallback(object : android.view.SurfaceHolder.Callback {
                 override fun surfaceCreated(holder: android.view.SurfaceHolder) {}
-                override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) = engine.attach(holder.surface).let {}
-                override fun surfaceDestroyed(holder: android.view.SurfaceHolder) = engine.detach()
+                override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {
+                    if (width > 0 && height > 0) engine.attach(holder.surface, width, height)
+                }
+                override fun surfaceDestroyed(holder: android.view.SurfaceHolder) = engine.detach(holder.surface)
             })
         }
     }, update = { view ->
-        if (divisor > 1 && size.width > 0) view.holder.setFixedSize((size.width / divisor).coerceAtLeast(1), (size.height / divisor).coerceAtLeast(1))
-        else view.holder.setSizeFromLayout()
+        val state = (view.tag as? SurfaceSizeTag) ?: SurfaceSizeTag().also { view.tag = it }
+        if (divisor > 1 && size.width > 0 && size.height > 0) {
+            val w = (size.width / divisor).coerceAtLeast(1)
+            val h = (size.height / divisor).coerceAtLeast(1)
+            if (state.fixedWidth != w || state.fixedHeight != h) {
+                state.fixedWidth = w
+                state.fixedHeight = h
+                view.holder.setFixedSize(w, h)
+            }
+        } else if (state.fixedWidth != -1 || state.fixedHeight != -1) {
+            state.fixedWidth = -1
+            state.fixedHeight = -1
+            view.holder.setSizeFromLayout()
+        }
+    }, onRelease = { view ->
+        engine.detach(view.holder.surface)
     })
 }
 

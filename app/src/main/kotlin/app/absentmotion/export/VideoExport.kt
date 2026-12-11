@@ -138,7 +138,7 @@ internal suspend fun exportVideo(
                     writer.close()
                 }
             } else {
-                val target = attach(input)
+                val target = attach(input, width, height)
                 try {
                     eachFrame { k, presentNs -> exportCheck(render(target, frameTimeMs(scene, s.fps, k), presentNs)) { txt(R.string.export_error_draw_frame, k.toString()) } }
                 } finally {
@@ -176,20 +176,22 @@ internal fun drain(codec: MediaCodec, mux: Mux, stop: AtomicBoolean, ptsShift: L
         val index = codec.dequeueOutputBuffer(info, 10_000)
         when {
             index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                val format = codec.outputFormat
-                if (audioDelay != null) {
-                    val frames = aacDelayFrames(format.getInteger(MediaFormat.KEY_ENCODER_DELAY, -1))
-                    audioDelay.set(frames)
-                    audioTime?.delayFrames = frames
-                    if (trace) android.util.Log.i("AMAac", "delay=$frames format=$format")
-                    shift = frames * 1_000_000L / rate
-                    format.setInteger(MediaFormat.KEY_ENCODER_DELAY, 0)
-                    format.setInteger(PrimingKey, frames)
+                if (track < 0) {
+                    val format = codec.outputFormat
+                    if (audioDelay != null) {
+                        val frames = aacDelayFrames(format.getInteger(MediaFormat.KEY_ENCODER_DELAY, -1))
+                        audioDelay.set(frames)
+                        audioTime?.delayFrames = frames
+                        if (trace) android.util.Log.i("AMAac", "delay=$frames format=$format")
+                        shift = frames * 1_000_000L / rate
+                        format.setInteger(MediaFormat.KEY_ENCODER_DELAY, 0)
+                        format.setInteger(PrimingKey, frames)
+                    }
+                    track = mux.addTrack(format)
                 }
-                track = mux.addTrack(format)
             }
             index >= 0 -> {
-                if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && track >= 0) {
                     if (!first) { first = true; shift = info.presentationTimeUs }
                     if (trace) android.util.Log.i("AMAac", "packet pts=${info.presentationTimeUs} shift=$shift size=${info.size}")
                     val timestamp = if (audioTime != null) audioTime.map(info.presentationTimeUs)

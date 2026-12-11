@@ -146,6 +146,8 @@ internal fun Scene.withVideoMatte(original: Layer, matte: MediaDeclaration, fram
 internal class MatteEncoder private constructor(private val codec: MediaCodec, private val muxer: MediaMuxer, val width: Int, val height: Int) : Closeable {
     private val info = MediaCodec.BufferInfo()
     private var track = -1
+    private var muxerStarted = false
+    private var hasSamples = false
     private var finished = false
 
     fun write(pts: Long, matte: ByteArray) {
@@ -192,14 +194,18 @@ internal class MatteEncoder private constructor(private val codec: MediaCodec, p
             val index = codec.dequeueOutputBuffer(info, if (end) 10_000 else 0)
             when {
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    track = muxer.addTrack(codec.outputFormat)
-                    muxer.start()
+                    if (track < 0) track = muxer.addTrack(codec.outputFormat)
                 }
                 index >= 0 -> {
                     val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     if (!config && info.size > 0) {
                         check(track >= 0) { AppText.get(R.string.ai_encoder_frames_before_format) }
+                        if (!muxerStarted) {
+                            muxer.start()
+                            muxerStarted = true
+                        }
                         muxer.writeSampleData(track, codec.getOutputBuffer(index)!!, info)
+                        hasSamples = true
                     }
                     codec.releaseOutputBuffer(index, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
@@ -214,7 +220,9 @@ internal class MatteEncoder private constructor(private val codec: MediaCodec, p
         runCatching { codec.stop() }
         runCatching { codec.release() }
         try {
-            if (finished && track >= 0) muxer.stop()
+            if (muxerStarted && hasSamples) {
+                if (finished) muxer.stop() else runCatching { muxer.stop() }
+            }
         } finally {
             runCatching { muxer.release() }
         }

@@ -107,6 +107,8 @@ class EngineThread(private val background: Int, context: Context? = null) {
     private var engine: NativeEngine? = null
     private var target = 0L
     private var surface: Surface? = null
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
     private var lost = false
     @Volatile var generation = 0
         private set
@@ -150,20 +152,29 @@ class EngineThread(private val background: Int, context: Context? = null) {
             if (lost) {
                 lost = false
                 generation++
-                surface?.takeIf { it.isValid }?.let { target = next.attach(it, forEncoder = false) }
+                surface?.takeIf { it.isValid }?.let { target = next.attach(it, forEncoder = false, width = surfaceWidth, height = surfaceHeight) }
                 Handler(android.os.Looper.getMainLooper()).post(::refreshMedia)
             }
         }
     }
 
-    fun attach(surface: Surface) = handler.post {
-        if (closed) return@post
+    fun attach(surface: Surface, width: Int = 0, height: Int = 0) = handler.post {
+        if (closed || !surface.isValid) return@post
         try {
+            if (this.surface === surface && target != 0L) {
+                surfaceWidth = width
+                surfaceHeight = height
+                engine().resizeTarget(target, width, height)
+                renderNow()
+                return@post
+            }
             val previous = target
             target = 0L
             this.surface = null
             if (previous != 0L) engine().detach(previous)
-            target = engine().attach(surface, forEncoder = false)
+            surfaceWidth = width
+            surfaceHeight = height
+            target = engine().attach(surface, forEncoder = false, width = width, height = height)
             this.surface = surface
             mediaScene?.let { videos?.update(it, requestedView?.timeMs ?: 0, playing) }
             renderNow()
@@ -172,13 +183,16 @@ class EngineThread(private val background: Int, context: Context? = null) {
         }
     }
 
-    fun detach() {
+    fun detach(expectedSurface: Surface? = null) {
         val done = CountDownLatch(1)
         val release = Runnable {
             try {
+                if (expectedSurface != null && surface !== expectedSurface) return@Runnable
                 val previous = target
                 target = 0L
                 surface = null
+                surfaceWidth = 0
+                surfaceHeight = 0
                 if (previous != 0L) engine?.detach(previous)
             } finally { done.countDown() }
         }
@@ -435,7 +449,8 @@ class EngineThread(private val background: Int, context: Context? = null) {
         suspend fun still(timeMs: Int, width: Int, height: Int): ByteArray? =
             atFrame(document, timeMs, interpolation, fps) { engine().still(timeMs.toDouble(), width, height) }
 
-        suspend fun attach(surface: Surface): Long = withContext(dispatcher) { engine().attach(surface, forEncoder = true) }
+        suspend fun attach(surface: Surface, width: Int = 0, height: Int = 0): Long =
+            withContext(dispatcher) { engine().attach(surface, forEncoder = true, width = width, height = height) }
 
         suspend fun detach(target: Long) = withContext(NonCancellable + dispatcher) { engine?.detach(target) }
 

@@ -2,14 +2,16 @@ package app.absentmotion.engine
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.HardwareRenderer
 import android.graphics.Paint
-import android.graphics.PorterDuff
 import android.graphics.Rect
+import android.graphics.RenderNode
 import android.hardware.HardwareBuffer
 import android.media.Image
 import android.view.Surface
 import app.absentmotion.media.Mesh
 import java.io.File
+import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
@@ -17,7 +19,15 @@ import kotlin.math.roundToInt
 class NativeEngine(private val backend: Backend) : AutoCloseable {
     enum class Backend { GRAPHITE, GANESH }
 
-    private data class Target(val surface: Surface, val forEncoder: Boolean, var lastRenderMs: Double = 0.0)
+    private class Target(
+        val surface: Surface,
+        val forEncoder: Boolean,
+        var width: Int,
+        var height: Int,
+        val renderer: HardwareRenderer,
+        val rootNode: RenderNode,
+        var lastRenderMs: Double = 0.0,
+    )
 
     private val media = MediaStore()
     private val effectRegistry = ConcurrentHashMap<String, CompiledEffect>()
@@ -35,16 +45,32 @@ class NativeEngine(private val backend: Backend) : AutoCloseable {
     val info: String
         get() = """{"backend":"kotlin-${backend.name.lowercase()}","displayTiming":false,"maxPictureSize":4096}"""
 
-    fun attach(surface: Surface, forEncoder: Boolean): Long {
+    fun attach(surface: Surface, forEncoder: Boolean, width: Int = 0, height: Int = 0): Long {
         check(!closed) { "engine closed" }
         check(surface.isValid) { "attach failed" }
         val id = nextTarget.getAndIncrement()
-        targets[id] = Target(surface, forEncoder)
+        val rootNode = RenderNode("am-target-$id")
+        val hwRenderer = HardwareRenderer().apply {
+            setSurface(surface)
+            setContentRoot(rootNode)
+        }
+        targets[id] = Target(surface, forEncoder, width, height, hwRenderer, rootNode)
         return id
     }
 
+    fun resizeTarget(target: Long, width: Int, height: Int) {
+        val t = targets[target] ?: return
+        if (width > 0 && height > 0) {
+            t.width = width
+            t.height = height
+        }
+    }
+
     fun detach(target: Long) {
-        targets.remove(target)
+        val t = targets.remove(target) ?: return
+        runCatching { t.renderer.stop() }
+        runCatching { t.renderer.setSurface(null) }
+        runCatching { t.renderer.destroy() }
     }
 
     fun timing(target: Long): String {
@@ -184,22 +210,22 @@ class NativeEngine(private val backend: Backend) : AutoCloseable {
         val s = scene ?: return 0
         val t = targets[target] ?: return -1
         if (!t.surface.isValid) return -1
+        val w = if (t.width > 0) t.width else s.width.coerceAtLeast(1)
+        val h = if (t.height > 0) t.height else s.height.coerceAtLeast(1)
         val startNs = System.nanoTime()
-        val canvas: Canvas = try {
-            t.surface.lockHardwareCanvas()
-        } catch (_: Throwable) {
-            runCatching { t.surface.lockCanvas(null) }.getOrNull() ?: return -1
-        }
+        t.rootNode.setPosition(0, 0, w, h)
+        val canvas = t.rootNode.beginRecording(w, h)
         try {
             renderer.renderPreview(
-                canvas, canvas.width, canvas.height, s, timeMs, scale, dx, dy,
+                canvas, w, h, s, timeMs, scale, dx, dy,
                 background, selectedId, handles, view, cameraView, accurateBlur,
             )
         } finally {
-            runCatching { t.surface.unlockCanvasAndPost(canvas) }
+            t.rootNode.endRecording()
         }
+        val sync = t.renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
         t.lastRenderMs = (System.nanoTime() - startNs) / 1e6
-        return 0
+        return if (sync == HardwareRenderer.SYNC_LOST_SURFACE_REWARD_IF_FOUND || sync == HardwareRenderer.SYNC_CONTEXT_IS_STOPPED) -1 else 0
     }
 
     fun setCameraView(on: Boolean) {
@@ -214,17 +240,17 @@ class NativeEngine(private val backend: Backend) : AutoCloseable {
         val s = scene ?: return -1
         val t = targets[target] ?: return -1
         if (!t.surface.isValid) return -1
-        val canvas: Canvas = try {
-            t.surface.lockHardwareCanvas()
-        } catch (_: Throwable) {
-            runCatching { t.surface.lockCanvas(null) }.getOrNull() ?: return -1
-        }
+        val w = if (t.width > 0) t.width else s.width.coerceAtLeast(1)
+        val h = if (t.height > 0) t.height else s.height.coerceAtLeast(1)
+        t.rootNode.setPosition(0, 0, w, h)
+        val canvas = t.rootNode.beginRecording(w, h)
         try {
-            renderer.renderFrame(canvas, canvas.width, canvas.height, s, timeMs, background, cameraView, accurateBlur)
+            renderer.renderFrame(canvas, w, h, s, timeMs, background, cameraView, accurateBlur)
         } finally {
-            runCatching { t.surface.unlockCanvasAndPost(canvas) }
+            t.rootNode.endRecording()
         }
-        return 0
+        val sync = t.renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+        return if (sync == HardwareRenderer.SYNC_LOST_SURFACE_REWARD_IF_FOUND || sync == HardwareRenderer.SYNC_CONTEXT_IS_STOPPED) -1 else 0
     }
 
     fun renderBuffer(buffer: HardwareBuffer, timeMs: Double, background: Int): Int = -1
@@ -240,24 +266,39 @@ class NativeEngine(private val backend: Backend) : AutoCloseable {
             val dst = plane.buffer
             val rowStride = plane.rowStride
             val pixelStride = plane.pixelStride.coerceAtLeast(4)
-            val rgba = SceneRenderer.bitmapToRgba(bmp, unpremultiply = false)
-            if (pixelStride == 4 && rowStride == w * 4) {
+            if (bmp.config == Bitmap.Config.ARGB_8888 && pixelStride == 4 && rowStride == w * 4) {
                 dst.rewind()
-                dst.put(rgba)
-            } else {
+                bmp.copyPixelsToBuffer(dst)
+            } else if (bmp.config == Bitmap.Config.ARGB_8888 && pixelStride == 4) {
+                val packed = ByteBuffer.allocateDirect(w * h * 4)
+                bmp.copyPixelsToBuffer(packed)
+                packed.rewind()
+                val row = ByteArray(w * 4)
                 for (y in 0 until h) {
-                    val srcOffset = y * w * 4
+                    packed.get(row)
                     dst.position(y * rowStride)
-                    if (pixelStride == 4) {
-                        dst.put(rgba, srcOffset, w * 4)
-                    } else {
-                        for (x in 0 until w) {
-                            val p = srcOffset + x * 4
-                            val outPos = y * rowStride + x * pixelStride
-                            dst.put(outPos, rgba[p])
-                            dst.put(outPos + 1, rgba[p + 1])
-                            dst.put(outPos + 2, rgba[p + 2])
-                            dst.put(outPos + 3, rgba[p + 3])
+                    dst.put(row)
+                }
+            } else {
+                val rgba = SceneRenderer.bitmapToRgba(bmp, unpremultiply = false)
+                if (pixelStride == 4 && rowStride == w * 4) {
+                    dst.rewind()
+                    dst.put(rgba)
+                } else {
+                    for (y in 0 until h) {
+                        val srcOffset = y * w * 4
+                        dst.position(y * rowStride)
+                        if (pixelStride == 4) {
+                            dst.put(rgba, srcOffset, w * 4)
+                        } else {
+                            for (x in 0 until w) {
+                                val p = srcOffset + x * 4
+                                val outPos = y * rowStride + x * pixelStride
+                                dst.put(outPos, rgba[p])
+                                dst.put(outPos + 1, rgba[p + 1])
+                                dst.put(outPos + 2, rgba[p + 2])
+                                dst.put(outPos + 3, rgba[p + 3])
+                            }
                         }
                     }
                 }
@@ -323,6 +364,7 @@ class NativeEngine(private val backend: Backend) : AutoCloseable {
     override fun close() {
         if (closed) return
         closed = true
+        targets.keys.toList().forEach(::detach)
         targets.clear()
         media.clear()
         renderer.close()

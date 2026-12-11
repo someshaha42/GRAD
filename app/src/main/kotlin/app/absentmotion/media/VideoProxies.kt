@@ -192,6 +192,9 @@ private fun transcode(context: Context, uri: String, out: File, cancelled: () ->
     var frames: SurfaceTexture? = null
     var decoderSurface: Surface? = null
     var muxer: MediaMuxer? = null
+    var muxerStarted = false
+    var muxerStopped = false
+    var muxerHasSamples = false
     val thread = HandlerThread("am-proxy-frames").apply { start() }
     try {
         extractor.setDataSource(context, Uri.parse(uri), null)
@@ -233,10 +236,17 @@ private fun transcode(context: Context, uri: String, out: File, cancelled: () ->
             while (true) {
                 val index = encoder.dequeueOutputBuffer(info, if (wait) 10_000 else 0)
                 when {
-                    index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> { muxTrack = muxer.addTrack(encoder.outputFormat); muxer.start() }
+                    index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        if (muxTrack < 0) muxTrack = muxer.addTrack(encoder.outputFormat)
+                    }
                     index >= 0 -> {
                         if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && muxTrack >= 0) {
+                            if (!muxerStarted) {
+                                muxer.start()
+                                muxerStarted = true
+                            }
                             muxer.writeSampleData(muxTrack, encoder.getOutputBuffer(index)!!, info)
+                            muxerHasSamples = true
                         }
                         encoder.releaseOutputBuffer(index, false)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return true
@@ -272,7 +282,8 @@ private fun transcode(context: Context, uri: String, out: File, cancelled: () ->
             }
             drain(false)
         }
-        if (!drain(true)) return false
+        if (!drain(true) || !muxerStarted || !muxerHasSamples) return false
+        muxerStopped = true
         muxer.stop()
         return true
     } finally {
@@ -281,6 +292,7 @@ private fun transcode(context: Context, uri: String, out: File, cancelled: () ->
         frames?.release()
         gl?.close()
         runCatching { encoder?.stop() }; encoder?.release()
+        if (muxerStarted && !muxerStopped && muxerHasSamples) runCatching { muxer?.stop() }
         runCatching { muxer?.release() }
         extractor.release()
         thread.quitSafely()

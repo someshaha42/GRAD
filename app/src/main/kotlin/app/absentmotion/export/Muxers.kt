@@ -22,11 +22,52 @@ internal class MuxerSink(private val muxer: MediaMuxer) : SampleSink {
     constructor(fd: FileDescriptor, format: Int) : this(MediaMuxer(fd, format))
     constructor(path: String, format: Int = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) : this(MediaMuxer(path, format))
 
-    override fun addTrack(format: MediaFormat) = muxer.addTrack(format)
-    override fun start() = muxer.start()
-    override fun write(track: Int, data: ByteBuffer, info: MediaCodec.BufferInfo) = muxer.writeSampleData(track, data, info)
-    override fun stop() = muxer.stop()
-    override fun release() = muxer.release()
+    private var trackCount = 0
+    private var trackSamples = BooleanArray(8)
+    private var started = false
+    private var stopped = false
+    private var released = false
+
+    override fun addTrack(format: MediaFormat): Int {
+        val track = muxer.addTrack(format)
+        if (track >= trackSamples.size) trackSamples = trackSamples.copyOf(track + 4)
+        trackCount = maxOf(trackCount, track + 1)
+        return track
+    }
+
+    override fun start() {
+        if (!started) {
+            muxer.start()
+            started = true
+        }
+    }
+
+    override fun write(track: Int, data: ByteBuffer, info: MediaCodec.BufferInfo) {
+        muxer.writeSampleData(track, data, info)
+        if (track in trackSamples.indices && info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
+            trackSamples[track] = true
+        }
+    }
+
+    private fun allTracksHaveSamples(): Boolean =
+        trackCount > 0 && (0 until trackCount).all { trackSamples[it] }
+
+    override fun stop() {
+        if (!started || stopped) return
+        stopped = true
+        if (!allTracksHaveSamples()) throw ExportError(txt(R.string.export_error_no_video))
+        muxer.stop()
+    }
+
+    override fun release() {
+        if (released) return
+        released = true
+        if (started && !stopped && allTracksHaveSamples()) {
+            runCatching { muxer.stop() }
+        }
+        stopped = true
+        runCatching { muxer.release() }
+    }
 }
 
 internal class MatroskaSink(fd: FileDescriptor, private val fps: Int, webm: Boolean = false) : SampleSink {
@@ -132,6 +173,7 @@ internal class Mux(private val sink: SampleSink, private val tracks: Int, privat
     private var started = false
     private var broken = false
     private var released = false
+    private val trackSamples = IntArray(tracks.coerceAtLeast(1))
     private val early = ArrayList<Triple<Int, ByteBuffer, MediaCodec.BufferInfo>>()
 
     private inline fun <T> guarded(otherwise: T, op: () -> T): T {
@@ -139,22 +181,31 @@ internal class Mux(private val sink: SampleSink, private val tracks: Int, privat
         return try { op() } catch (t: Exception) { broken = true; onError(t); otherwise }
     }
 
+    private fun startIfReady() {
+        if (started || added < tracks) return
+        if (!(0 until tracks).all { trackSamples[it] > 0 }) return
+        sink.start()
+        started = true
+        for ((track, data, info) in early) sink.write(track, data, info)
+        early.clear()
+    }
+
     @Synchronized fun addTrack(format: MediaFormat): Int = guarded(-1) {
         val id = sink.addTrack(format)
-        if (++added == tracks) {
-            sink.start()
-            started = true
-            for ((track, data, info) in early) sink.write(track, data, info)
-            early.clear()
-        }
+        added++
+        startIfReady()
         id
     }
 
     @Synchronized fun write(track: Int, data: ByteBuffer, info: MediaCodec.BufferInfo) = guarded(Unit) {
         if (started) return@guarded sink.write(track, data, info)
+        if (track in trackSamples.indices && info.size > 0 && (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
+            trackSamples[track]++
+        }
         val copy = ByteBuffer.allocate(info.size)
         copy.put(data.duplicate().apply { position(info.offset); limit(info.offset + info.size) }).flip()
         early += Triple(track, copy, MediaCodec.BufferInfo().apply { set(0, info.size, info.presentationTimeUs, info.flags) })
+        startIfReady()
     }
 
     @Synchronized fun finish() {
@@ -163,6 +214,10 @@ internal class Mux(private val sink: SampleSink, private val tracks: Int, privat
     }
 
     @Synchronized fun release() {
-        if (!released) { released = true; runCatching { sink.release() } }
+        if (!released) {
+            released = true
+            early.clear()
+            runCatching { sink.release() }
+        }
     }
 }
