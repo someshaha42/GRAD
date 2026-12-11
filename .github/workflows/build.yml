@@ -3,8 +3,11 @@ name: Android CI & Build
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
+  release:
+    types: [ published ]
   workflow_dispatch:
     inputs:
       build_release:
@@ -12,6 +15,19 @@ on:
         required: false
         default: true
         type: boolean
+      publish_release:
+        description: 'Publish APKs to GitHub Releases'
+        required: false
+        default: true
+        type: boolean
+      release_tag:
+        description: 'Custom GitHub Release tag (leave blank to auto-generate from version.properties)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -92,17 +108,68 @@ jobs:
         if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.build_release)
         run: ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Upload Debug APK
+      - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: absentmotion-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
-      - name: Upload Release APK
+      - name: Upload Release APK artifact
         if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.build_release)
         uses: actions/upload-artifact@v4
         with:
           name: absentmotion-release-apk
           path: app/build/outputs/apk/release/*.apk
           retention-days: 14
+
+      - name: Publish APKs to GitHub Release
+        if: >
+          github.event_name != 'pull_request' &&
+          (github.event_name != 'workflow_dispatch' || inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION_NAME=$(grep -E '^versionName=' version.properties | cut -d= -f2 | tr -d '\r ')
+          VERSION_CODE=$(grep -E '^versionCode=' version.properties | cut -d= -f2 | tr -d '\r ')
+          VERSION_NAME="${VERSION_NAME:-1.0.0}"
+          VERSION_CODE="${VERSION_CODE:-1}"
+
+          if [ "$EVENT_NAME" = "release" ] && [ -n "$EVENT_RELEASE_TAG" ]; then
+            TAG="$EVENT_RELEASE_TAG"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_RELEASE_TAG" ]; then
+            TAG="$INPUT_RELEASE_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="v${VERSION_NAME}-b${VERSION_CODE}.${GITHUB_RUN_NUMBER}"
+          fi
+
+          mkdir -p release-apks
+          for apk in app/build/outputs/apk/debug/*.apk; do
+            [ -f "$apk" ] && cp "$apk" "release-apks/AbsentMotion-${VERSION_NAME}-debug.apk"
+          done
+          for apk in app/build/outputs/apk/release/*.apk; do
+            [ -f "$apk" ] && cp "$apk" "release-apks/AbsentMotion-${VERSION_NAME}-release.apk"
+          done
+
+          shopt -s nullglob
+          ASSETS=(release-apks/*.apk)
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "No APK files found to release."
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --target "${GITHUB_SHA}" \
+              --title "AbsentMotion ${TAG}" \
+              --generate-notes
+          fi
