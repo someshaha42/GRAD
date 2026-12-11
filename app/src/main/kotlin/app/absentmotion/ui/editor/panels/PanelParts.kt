@@ -33,9 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -68,8 +69,8 @@ internal fun formatPlain(value: Float): String =
     String.format(Locale.US, "%.5f", value).trimEnd('0').trimEnd('.').let { if (it == "-0" || it.isEmpty()) "0" else it }
 
 @Composable
-internal fun PanelIcon(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, description: String? = null) {
-    Icon(icon, description, modifier.size(size), tint = animatedColor(tint))
+internal fun PanelIcon(@DrawableRes icon: Int, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, description: String? = null) {
+    Icon(painterResource(icon), description, modifier.size(size), tint = animatedColor(tint))
 }
 
 @Composable

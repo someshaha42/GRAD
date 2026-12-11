@@ -58,6 +58,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.IOException
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -148,7 +149,7 @@ internal fun CaptionsSheet(state: EditorState, onClose: () -> Unit) {
                         Line(stringResource(R.string.caption_source), Modifier.clickable { sourceMenu = true }) {
                             Text(names[sources.indexOfFirst { it.id == source } + 1], Modifier.widthIn(max = 220.dp), color = Am.OnDark, fontSize = 14.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Icon(ChromeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.OnDark)
+                            Icon(painterResource(ChromeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.OnDark)
                         }
                         if (sourceMenu) ChoiceList(names, { sourceMenu = false }) { source = sources.getOrNull(it - 1)?.id }
                     }
@@ -156,7 +157,7 @@ internal fun CaptionsSheet(state: EditorState, onClose: () -> Unit) {
                     Line(stringResource(R.string.caption_font), Modifier.clickable { browsing = true }) {
                         Text(FontName.parse(style.font).label, Modifier.widthIn(max = 220.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
-                        Icon(ChromeIcons.ChevronRight, null, Modifier.size(24.dp), tint = Am.OnDark)
+                        Icon(painterResource(ChromeIcons.ChevronRight), null, Modifier.size(24.dp), tint = Am.OnDark)
                     }
                     Line(stringResource(R.string.caption_size)) {
                         Steps(style.sizePercent, 50..200, 10, "${style.sizePercent}%") { update(style.copy(sizePercent = it)) }

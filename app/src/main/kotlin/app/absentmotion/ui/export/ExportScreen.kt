@@ -1,6 +1,8 @@
 package app.absentmotion.ui.export
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.i18n.Ltr
@@ -81,7 +83,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -162,6 +163,11 @@ import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.theme.presenceScrim
 import app.absentmotion.library.TemplateStore
 import app.absentmotion.audio.AudioClip
+import app.absentmotion.audio.SoundFxManager
+import app.absentmotion.ui.animation.AnimatedWebpView
+import app.absentmotion.ui.animation.FrameSequenceWebpView
+import app.absentmotion.ui.animation.WebpSolidBackdrop
+import app.absentmotion.ui.interaction.interactiveTouch
 import kotlinx.coroutines.CancellationException
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
@@ -365,6 +371,7 @@ fun ExportScreen(scene: Scene, frame: Int, engine: EngineThread, fromProjectList
                 } catch (e: Exception) {
                     Log.w("AMExport", "could not store the template", e)
                 }
+                SoundFxManager.playDone(context)
                 phase = Phase.Done(chosen, result)
             } catch (e: CancellationException) {
                 phase = Phase.Idle
@@ -375,6 +382,7 @@ fun ExportScreen(scene: Scene, frame: Int, engine: EngineThread, fromProjectList
                 failure = Failure(R.string.export_failed_title, txt(R.string.library_text_value, e.message ?: e.toString()))
             }
         }
+        SoundFxManager.playProcess(context)
         phase = Phase.Running(chosen, System.nanoTime(), job)
     }
 
@@ -514,7 +522,8 @@ private fun ExportKind.title() = when (this) {
     ExportKind.Audio -> R.string.export_kind_audio_only
 }
 
-private fun ExportKind.icon(): ImageVector? = when (this) {
+@DrawableRes
+private fun ExportKind.icon(): Int? = when (this) {
     ExportKind.Video -> ExportIcons.Video
     ExportKind.Package -> ExportIcons.Package
     ExportKind.Frame, ExportKind.FrameAs -> ExportIcons.Frame
@@ -525,10 +534,10 @@ private fun ExportKind.icon(): ImageVector? = when (this) {
 }
 
 @Composable
-private fun TitleBar(title: String, icon: ImageVector, description: String, onClick: () -> Unit) {
+private fun TitleBar(title: String, @DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().background(Am.Card).statusBarsPadding().height(49.dp)) {
         Box(Modifier.size(44.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(24.dp), tint = Navy)
+            Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Navy)
         }
         Text(title, Modifier.align(Alignment.Center), color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(0.7.dp).background(Line))
@@ -577,7 +586,7 @@ private fun ScrollArea(modifier: Modifier, fade: Color, padding: PaddingValues, 
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp).graphicsLayer { alpha = more }
                 .background(Brush.verticalGradient(listOf(fade.copy(alpha = 0f), fade.copy(alpha = 0.92f), fade))),
         ) {
-            Icon(ExportIcons.ChevronDown, if (scroll.canScrollForward) stringResource(R.string.export_more_below) else null, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(22.dp), tint = ValueGrey)
+            Icon(painterResource(ExportIcons.ChevronDown), if (scroll.canScrollForward) stringResource(R.string.export_more_below) else null, Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(22.dp), tint = ValueGrey)
         }
     }
 }
@@ -588,7 +597,7 @@ private fun TemplateToggle(checked: Boolean, onChange: (Boolean) -> Unit, onInfo
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.also_keep_a_copy_as_a), Modifier.weight(1f, fill = false), color = Navy, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(11.sp, 16.sp))
-            Box(Modifier.size(36.dp).clickable(onClick = onInfo), contentAlignment = Alignment.Center) { Icon(ExportIcons.Info, stringResource(R.string.export_info), Modifier.size(20.dp), tint = Am.HomeDim) }
+            Box(Modifier.size(36.dp).clickable(onClick = onInfo), contentAlignment = Alignment.Center) { Icon(painterResource(ExportIcons.Info), stringResource(R.string.export_info), Modifier.size(20.dp), tint = Am.HomeDim) }
         }
         Switch(
             checked, onChange,
@@ -606,7 +615,7 @@ private fun ExportBar(enabled: Boolean, blocked: UiText?, onClick: () -> Unit) {
         Box(
             Modifier.fillMaxWidth().height(50.dp).shadow(4.dp, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))
                 .background(animatedColor(if (blocked == null) Navy else lerp(Navy, Am.Card, 0.8f)))
-                .clickable(enabled = enabled, onClick = onClick),
+                .interactiveTouch("primary_cta", enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { Text(blocked?.text() ?: stringResource(R.string.export), color = if (blocked == null) Am.OnNavyAccent else Navy, fontSize = if (blocked == null) 21.sp else 18.sp, maxLines = 1) }
     }
@@ -614,23 +623,23 @@ private fun ExportBar(enabled: Boolean, blocked: UiText?, onClick: () -> Unit) {
 
 @Composable
 private fun OptionCard(
-    selected: Boolean, enabled: Boolean, icon: ImageVector?, title: String, note: String?, right: ImageVector?,
+    selected: Boolean, enabled: Boolean, @DrawableRes icon: Int?, title: String, note: String?, @DrawableRes right: Int?,
     onSelect: () -> Unit, onRight: () -> Unit, modifier: Modifier, below: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Am.Card)) {
         Row(Modifier.fillMaxWidth().height(70.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).fillMaxSize().clickable(onClick = onSelect).alpha(if (enabled) 1f else Dimmed), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).fillMaxSize().interactiveTouch("card_item", onClick = onSelect).alpha(if (enabled) 1f else Dimmed), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(60.dp), contentAlignment = Alignment.Center) { Radio(selected) }
                 Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                    if (icon != null) Icon(icon, null, Modifier.size(22.dp), tint = Navy) else GifBadge()
+                    if (icon != null) Icon(painterResource(icon), null, Modifier.size(22.dp), tint = Navy) else GifBadge()
                 }
                 Column(Modifier.padding(start = 16.dp)) {
                     Text(title, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp, maxLines = 1)
                     if (note != null) Text(note, color = NoteGrey, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.width(38.dp).fillMaxSize().then(if (right != null) Modifier.clickable(onClick = onRight) else Modifier), contentAlignment = Alignment.Center) {
-                if (right != null) Icon(right, null, Modifier.size(24.dp).alpha(if (enabled || right == ExportIcons.Info) 1f else Dimmed), tint = Am.HomeDim)
+            Box(Modifier.width(48.dp).fillMaxSize().then(if (right != null) Modifier.interactiveTouch("icon_button", onClick = onRight) else Modifier), contentAlignment = Alignment.Center) {
+                if (right != null) Icon(painterResource(right), null, Modifier.size(24.dp).alpha(if (enabled || right == ExportIcons.Info) 1f else Dimmed), tint = Am.HomeDim)
             }
         }
         below?.let {
@@ -667,7 +676,7 @@ private fun ResolutionDropdown(shortSide: Int, choices: List<Choice<app.absentmo
     Box(Modifier.fillMaxWidth().height(44.dp).clickable { open = true }) {
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(resolutionLabel(shortSide), Modifier.weight(1f), color = Navy, fontSize = 16.sp)
-            Icon(ExportIcons.ChevronDown, null, Modifier.size(20.dp), tint = Navy)
+            Icon(painterResource(ExportIcons.ChevronDown), null, Modifier.size(20.dp), tint = Navy)
         }
         DropdownMenu(open, { open = false }, containerColor = Am.Card) {
             choices.forEach { c ->
@@ -801,7 +810,7 @@ private fun Field(
         Row(Modifier.fillMaxWidth().height(28.dp).alpha(dim), verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = Navy, fontSize = 17.sp, maxLines = 1)
             if (onHelp != null) Box(Modifier.size(32.dp).clickable(onClick = onHelp), contentAlignment = Alignment.Center) {
-                Icon(ExportIcons.Help, stringResource(R.string.export_what_is, title), Modifier.size(20.dp), tint = ValueGrey)
+                Icon(painterResource(ExportIcons.Help), stringResource(R.string.export_what_is, title), Modifier.size(20.dp), tint = ValueGrey)
             }
             Spacer(Modifier.weight(1f))
             if (value != null) Text(value, color = ValueGrey, fontSize = 14.sp, maxLines = 1, style = Mixed)
@@ -838,7 +847,7 @@ private fun NavRow(text: String, note: String?, onClick: () -> Unit) {
             Text(text, color = Navy, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (note != null) Text(note, color = NoteGrey, fontSize = 12.sp, maxLines = 1)
         }
-        Icon(ExportIcons.ChevronRight, stringResource(R.string.export_audio_settings), Modifier.size(22.dp), tint = Am.HomeDim)
+        Icon(painterResource(ExportIcons.ChevronRight), stringResource(R.string.export_audio_settings), Modifier.size(22.dp), tint = Am.HomeDim)
     }
 }
 
@@ -934,11 +943,31 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+private val ProcessingFrames = (0..7).map { "animations/frames/proc_%02d.webp".format(it) }
+
 @Composable
 private fun BoxScope.RunningPanel(p: Phase.Running, progress: Float, heat: ThermalLevel, onCancel: () -> Unit) {
     val percent = (progress * 100).toInt().coerceIn(0, 100)
     val left = if (progress > 0.02f) ((System.nanoTime() - p.startNs) / 1e9 * (1 - progress) / progress).toInt() else null
+    WebpSolidBackdrop(R.drawable.bg_solid_scrim, Modifier.matchParentSize())
     Column(Modifier.align(Alignment.Center).presence(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedWebpView(
+                assetPath = "animations/anim_exporting.webp",
+                contentDescription = stringResource(R.string.anim_exporting_desc),
+                modifier = Modifier.size(48.dp),
+            )
+            FrameSequenceWebpView(
+                framePaths = ProcessingFrames,
+                fps = 12,
+                contentDescription = stringResource(R.string.anim_processing_desc),
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
         Text(
             stringResource(when (p.kind) {
                 ExportKind.Video -> R.string.export_running_video

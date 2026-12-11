@@ -41,6 +41,7 @@ import app.absentmotion.ui.camera.CameraScreen
 import app.absentmotion.ui.theme.Am
 import androidx.compose.material3.Icon
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -111,7 +112,7 @@ internal fun MediaTab(state: EditorState, modifier: Modifier, library: AddLibrar
                     Modifier.width(97.dp).fillMaxHeight().padding(6.dp).background(Am.Well).clickable { state.playing = false; state.cameraOpen = true },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(CameraIcons.Camera, null, Modifier.size(24.dp), tint = Am.OnDark)
+                    Icon(painterResource(CameraIcons.Camera), null, Modifier.size(24.dp), tint = Am.OnDark)
                     Text(stringResource(R.string.camera), Modifier.padding(top = 4.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
                 }
             }

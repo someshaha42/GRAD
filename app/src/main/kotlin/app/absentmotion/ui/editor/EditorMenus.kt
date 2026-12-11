@@ -30,10 +30,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.horizontalScroll
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
+import app.absentmotion.ui.animation.AnimatedWebpView
+import app.absentmotion.ui.animation.webpTiledBackdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -58,19 +61,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import app.absentmotion.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -149,9 +148,9 @@ internal fun MenuPopup(
 internal fun MenuRow(
     text: String,
     enabled: Boolean = true,
-    icon: ImageVector? = null,
+    @DrawableRes icon: Int? = null,
     subText: String? = null,
-    trailing: ImageVector? = null,
+    @DrawableRes trailing: Int? = null,
     divider: Boolean = false,
     busy: Boolean = false,
     onClick: () -> Unit = {},
@@ -162,13 +161,13 @@ internal fun MenuRow(
             .drawBehind { if (divider) drawRect(MenuLine, size = Size(size.width, 1.dp.toPx())) },
     ) {
         Row(Modifier.fillMaxSize().alpha(if (enabled) 1f else DimAlpha), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) Box(Modifier.size(40.dp), Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark) }
+            if (icon != null) Box(Modifier.size(40.dp), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Am.OnDark) }
             Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.Center) {
                 Text(text, color = Am.OnDark, fontSize = 15.sp, lineHeight = if (subText == null) 20.sp else 19.5.sp, maxLines = 1)
                 if (subText != null) Text(subText, color = Am.OnDark, fontSize = 10.sp, lineHeight = 20.5.sp, maxLines = 1)
             }
-            if (trailing != null) Icon(trailing, null, Modifier.padding(end = 7.dp).size(24.dp), tint = Am.OnDark)
-            if (busy) CircularProgressIndicator(Modifier.padding(end = 14.dp).size(18.dp), color = Am.Accent, strokeWidth = 2.dp)
+            if (trailing != null) Icon(painterResource(trailing), null, Modifier.padding(end = 7.dp).size(24.dp), tint = Am.OnDark)
+            if (busy) AnimatedWebpView("animations/anim_loading.webp", null, Modifier.padding(end = 14.dp).size(18.dp))
         }
     }
 }
@@ -435,7 +434,7 @@ private fun SettingsPanel(state: EditorState, onDismiss: () -> Unit, modifier: M
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
         Box(Modifier.size(40.dp).clickable(onClick = onDismiss), Alignment.Center) {
-            Icon(ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(24.dp), tint = Am.OnDark)
+            Icon(painterResource(ChromeIcons.Close), stringResource(R.string.action_close), Modifier.size(24.dp), tint = Am.OnDark)
         }
         AspectRow(
             aspect,
@@ -486,7 +485,7 @@ private fun SettingsPanel(state: EditorState, onDismiss: () -> Unit, modifier: M
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.earlier_versions), Modifier.weight(1f), color = Am.Navy, fontSize = 15.sp, maxLines = 1)
-                Icon(ChromeIcons.ChevronRight, null, Modifier.size(24.dp), tint = Am.Navy)
+                Icon(painterResource(ChromeIcons.ChevronRight), null, Modifier.size(24.dp), tint = Am.Navy)
             }
         }
         if (scene.isElement) {
@@ -520,7 +519,7 @@ private fun AspectRow(selected: String, onPick: (Aspect) -> Unit, onCustom: () -
         }
         val custom = selected == CUSTOM
         AspectButton(31.dp, 31.dp, custom, onClick = onCustom) {
-            Icon(ChromeIcons.Pencil, stringResource(R.string.menu_custom_aspect_ratio), Modifier.size(16.dp), tint = if (custom) Am.OnAccent else Am.HomeDim)
+            Icon(painterResource(ChromeIcons.Pencil), stringResource(R.string.menu_custom_aspect_ratio), Modifier.size(16.dp), tint = if (custom) Am.OnAccent else Am.HomeDim)
         }
     }
 }
@@ -573,7 +572,7 @@ private fun Dropdown(text: String, swatch: Int? = null, options: @Composable Col
                 Spacer(Modifier.width(5.dp))
             }
             Text(text, Modifier.weight(1f), color = Am.Navy, fontSize = 15.sp, maxLines = 1)
-            Icon(ChromeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.Navy)
+            Icon(painterResource(ChromeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.Navy)
         }
         Presence(open) {
             Popup(DropdownPosition, { open = false }, PopupProperties(focusable = true)) {
@@ -604,22 +603,8 @@ private fun PickRow(text: String, swatch: Int? = null, divider: Boolean, onClick
 @Composable
 private fun Swatch(argb: Int) {
     val shape = RoundedCornerShape(5.dp)
-    val fill = if (argb ushr 24 == 0) Modifier.checkerboard(3.dp) else Modifier.background(Color(argb))
+    val fill = if (argb ushr 24 == 0) Modifier.webpTiledBackdrop(R.drawable.bg_checker_tile) else Modifier.background(Color(argb))
     Box(Modifier.size(24.dp).clip(shape).then(fill).border(1.dp, Color(0x40808080), shape))
-}
-
-private fun Modifier.checkerboard(cell: Dp): Modifier = drawWithCache {
-    val c = cell.toPx()
-    val dark = Path()
-    for (row in 0 until (size.height / c).toInt() + 1) {
-        for (col in 0 until (size.width / c).toInt() + 1) {
-            if ((row + col) % 2 == 0) dark.addRect(Rect(col * c, row * c, (col + 1) * c, (row + 1) * c))
-        }
-    }
-    onDrawBehind {
-        drawRect(Color(0xFFE5E5E5))
-        drawPath(dark, Color(0xFFCCCCCC))
-    }
 }
 
 @Composable

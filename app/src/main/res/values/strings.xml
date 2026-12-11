@@ -1280,4 +1280,9 @@
     <string name="recovery_your_project">your project</string>
     <string name="caption_layer_name">Caption %1$s</string>
     <string name="app_name">AbsentMotion</string>
+    <string name="settings_sound_fx">Sound effects</string>
+    <string name="anim_intro_desc">AbsentMotion intro animation</string>
+    <string name="anim_loading_desc">Loading animation</string>
+    <string name="anim_exporting_desc">Exporting animation</string>
+    <string name="anim_processing_desc">Processing frames</string>
 </resources>

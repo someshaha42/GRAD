@@ -140,27 +140,63 @@ class FontLibrary(context: Context) {
             ?: Typeface.create(systemFamily(name) ?: font.family, Typeface.NORMAL)
         return (if (font.source == "imported" || variable) face else Typeface.create(face, font.weight, font.italic)).also { faces[name] = stamp to it }
     }
-    suspend fun import(uri: Uri): FontName = withContext(Dispatchers.IO) {
+    suspend fun import(uri: Uri): FontName = importAll(uri).first()
+
+    suspend fun importAll(uri: Uri): List<FontName> = withContext(Dispatchers.IO) {
         val filename = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: uri.lastPathSegment ?: "font.ttf"
-        require(filename.substringAfterLast('.', "").lowercase() in listOf("ttf", "otf")) { "Select a .ttf or .otf font." }
-        val clean = File(filename).name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")
-        var destination = File(imported, clean)
-        var number = 1
-        while (destination.exists()) destination = File(imported, "${clean.substringBeforeLast('.')}-${number++}.${clean.substringAfterLast('.')}")
+        val mime = context.contentResolver.getType(uri)?.lowercase().orEmpty()
+        val ext = filename.substringAfterLast('.', "").lowercase()
+        val isZip = ext == "zip" || mime in listOf("application/zip", "application/x-zip-compressed")
+        if (isZip) {
+            return@withContext importFromZip(uri)
+        }
+        require(ext in listOf("ttf", "otf")) { "Select a .ttf, .otf, or .zip font file." }
         val temporary = File.createTempFile("import-", ".font", cache)
         try {
-            context.contentResolver.openInputStream(uri)?.use { input -> temporary.outputStream().use { output ->
-                copyLimited(input, output)
-            } } ?: error("Cannot read font.")
-            Typeface.createFromFile(temporary)
-            imported.listFiles()?.firstOrNull { it.isFile && it.length() == temporary.length() && it.readBytes().contentEquals(temporary.readBytes()) }
-                ?.let { return@withContext FontName("imported", it.name) }
-            check(temporary.renameTo(destination)) { "Cannot save font." }
-            fontRevision.update { it + 1 }
-            FontName("imported", destination.name)
-        } finally { temporary.delete() }
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                temporary.outputStream().use { output -> copyLimited(input, output) }
+            } ?: error("Cannot read font.")
+            listOf(saveValidatedFont(temporary, filename))
+        } finally {
+            temporary.delete()
+        }
+    }
+
+    private fun importFromZip(uri: Uri): List<FontName> {
+        val out = mutableListOf<FontName>()
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            FontZipImporter.extractFontFiles(stream, cache) { entryName, extractedFile ->
+                Typeface.createFromFile(extractedFile)
+                out += saveValidatedFont(extractedFile, entryName)
+            }
+        } ?: error("Cannot read ZIP archive.")
+        require(out.isNotEmpty()) { "No valid .ttf or .otf fonts found inside the ZIP file." }
+        return out
+    }
+
+    private fun saveValidatedFont(temporary: File, originalName: String): FontName {
+        require(FontZipImporter.hasValidFontHeader(temporary)) { "Invalid font file." }
+        Typeface.createFromFile(temporary)
+        imported.listFiles()?.firstOrNull {
+            it.isFile && it.length() == temporary.length() && it.readBytes().contentEquals(temporary.readBytes())
+        }?.let { return FontName("imported", it.name) }
+
+        val cleanBase = File(originalName).name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "_")
+        val ext = cleanBase.substringAfterLast('.', "ttf").lowercase().let { if (it in listOf("ttf", "otf")) it else "ttf" }
+        val stem = cleanBase.substringBeforeLast('.', cleanBase).ifBlank { "font" }
+        var destination = File(imported, "$stem.$ext")
+        var number = 1
+        while (destination.exists()) {
+            destination = File(imported, "$stem-${number++}.$ext")
+        }
+        if (!temporary.renameTo(destination)) {
+            temporary.copyTo(destination, overwrite = true)
+            temporary.delete()
+        }
+        fontRevision.update { it + 1 }
+        return FontName("imported", destination.name)
     }
     suspend fun resolve(name: String): File? = withContext(Dispatchers.IO) {
         localFile(name)?.let { return@withContext it }

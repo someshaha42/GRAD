@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -47,7 +48,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -173,7 +173,7 @@ private fun save(state: EditorState, argb: Int) {
 private fun alphaTrack(colour: Color) = listOf(colour.copy(alpha = 0f), colour)
 
 @Composable
-private fun TopTab(icon: ImageVector, description: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun TopTab(@DrawableRes icon: Int, description: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.fillMaxHeight().clickable(onClick = onClick), Alignment.Center) { PanelIcon(icon, if (active) Am.Accent else Idle, size = 27.dp, description = description) }
 }
 

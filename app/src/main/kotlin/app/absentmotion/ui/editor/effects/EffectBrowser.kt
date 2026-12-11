@@ -30,8 +30,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.annotation.DrawableRes
 import app.absentmotion.platform.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import app.absentmotion.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -116,7 +117,7 @@ fun EffectBrowser(state: EditorState) {
                 if (state.effectDetail == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.standard_settings), Modifier.weight(1f).height(48.dp).alpha(if (effect.available) 1f else 0.35f)
                         .clickable(enabled = effect.available) { add(effect) }.padding(12.dp), color = Am.OnDark, fontSize = 15.sp)
-                    Icon(PanelIcons.Star, stringResource(R.string.effectbrowser_favorite), Modifier.size(32.dp).clickable { favourite(effect) }, tint = if (effect.id in favourites) Am.Accent else Am.OnDark)
+                    Icon(painterResource(PanelIcons.Star), stringResource(R.string.effectbrowser_favorite), Modifier.size(32.dp).clickable { favourite(effect) }, tint = if (effect.id in favourites) Am.Accent else Am.OnDark)
                 }
                 if (state.effectDetail == null) effect.presets.forEach { preset ->
                     Column(Modifier.fillMaxWidth().height(56.dp).alpha(if (effect.available) 1f else 0.35f)
@@ -159,8 +160,8 @@ fun EffectBrowser(state: EditorState) {
                     if (shown.isEmpty() && !favPage) Text(stringResource(R.string.effectbrowser_recent_empty), Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
                         color = Am.OnDarkDim, fontSize = 13.sp, textAlign = TextAlign.Center)
                     Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)) {
-                        Icon(EffectIcons.Recent, stringResource(R.string.effectbrowser_recent), Modifier.size(12.dp).clickable { favPage = false }, tint = if (!favPage) Am.Accent else Am.OnDarkDim)
-                        Icon(PanelIcons.Star, stringResource(R.string.effectbrowser_favorite), Modifier.size(12.dp).clickable { favPage = true }, tint = if (favPage) Am.Accent else Am.OnDarkDim)
+                        Icon(painterResource(EffectIcons.Recent), stringResource(R.string.effectbrowser_recent), Modifier.size(12.dp).clickable { favPage = false }, tint = if (!favPage) Am.Accent else Am.OnDarkDim)
+                        Icon(painterResource(PanelIcons.Star), stringResource(R.string.effectbrowser_favorite), Modifier.size(12.dp).clickable { favPage = true }, tint = if (favPage) Am.Accent else Am.OnDarkDim)
                     }
                 }
                 catalog.categories.chunked(2).forEach { row ->
@@ -188,9 +189,9 @@ private val BrowserBg get() = Am.Field
 private val RecommendedBg get() = Am.PanelInset
 
 @Composable
-private fun BrowserButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+private fun BrowserButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark)
+        Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Am.OnDark)
     }
 }
 
@@ -199,7 +200,7 @@ private fun EffectTile(catalog: EffectCatalog, effect: EffectDefinition, width: 
     Column(Modifier.width(width.dp).alpha(if (effect.available) 1f else 0.35f).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box {
             Thumbnail(catalog, effect.thumbnail, Modifier.size((width - 7).dp).clip(RoundedCornerShape(5.dp)))
-            if (favourite) Icon(PanelIcons.Star, null, Modifier.align(Alignment.TopEnd).size(14.dp), tint = Am.Accent)
+            if (favourite) Icon(painterResource(PanelIcons.Star), null, Modifier.align(Alignment.TopEnd).size(14.dp), tint = Am.Accent)
             if (catalog.isNew(effect)) Text(stringResource(R.string.t_new), Modifier.align(Alignment.TopStart).padding(3.dp).clip(RoundedCornerShape(3.dp)).background(Am.Accent)
                 .padding(horizontal = 3.dp), color = Color.White, fontSize = 7.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }

@@ -54,7 +54,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -68,9 +67,12 @@ import app.absentmotion.editor.startVectorDrawing
 import app.absentmotion.model.ShapeCatalog
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.pressScale
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.interaction.interactiveTouch
 
 private val PopupBar get() = Am.Button
 private val DotIdle get() = Am.Caption
@@ -78,18 +80,18 @@ private val Disc get() = Am.Panel
 
 @Composable
 fun AddButton(state: EditorState, modifier: Modifier = Modifier) {
-    val press = remember { MutableInteractionSource() }
-    Box(modifier.size(73.dp).clickable(interactionSource = press, indication = null) { state.addOpen = true }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(73.dp), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(47.dp).pressScale(press).shadow(4.dp, CircleShape).background(Disc, CircleShape).border(1.8.dp, Am.Accent, CircleShape),
+            Modifier.size(48.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Disc, CircleShape).border(1.8.dp, Am.Accent, CircleShape)
+                .interactiveTouch("floating_add") { state.addOpen = true },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(ChromeIcons.Plus, stringResource(R.string.add_layer), Modifier.size(24.dp), tint = Am.Accent)
+            Icon(painterResource(ChromeIcons.Plus), stringResource(R.string.add_layer), Modifier.size(24.dp), tint = Am.Accent)
         }
     }
 }
 
-private class Tab(@StringRes val label: Int, val icon: ImageVector)
+private class Tab(@StringRes val label: Int, @DrawableRes val icon: Int)
 
 private val Tabs = listOf(
     Tab(R.string.add_tab_shape, ChromeIcons.ShapeTab), Tab(R.string.add_tab_media, ChromeIcons.MediaTab), Tab(R.string.add_tab_audio, ChromeIcons.AudioTab),
@@ -118,11 +120,11 @@ internal fun AddPopup(state: EditorState, modifier: Modifier = Modifier, library
 private fun TabButton(tab: Tab, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val tint = if (active) Am.Accent else Am.OnDark
     Column(
-        Modifier.width(64.dp).fillMaxHeight().alpha(if (enabled) 1f else DimAlpha).clickable(enabled = enabled, onClick = onClick),
+        Modifier.width(64.dp).fillMaxHeight().alpha(if (enabled) 1f else DimAlpha).interactiveTouch("tab_item", enabled = enabled, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(6.5.dp))
-        Icon(tab.icon, null, Modifier.size(24.dp), tint = tint)
+        Icon(painterResource(tab.icon), null, Modifier.size(24.dp), tint = tint)
         Spacer(Modifier.height(5.dp))
         Text(
             stringResource(tab.label), Modifier.fillMaxWidth().padding(horizontal = 2.dp), color = tint,
@@ -212,10 +214,10 @@ private fun QuickBar(state: EditorState, modifier: Modifier) {
 }
 
 @Composable
-private fun QuickItem(@StringRes label: Int, icon: ImageVector, height: Dp, iconTop: Dp, labelTop: Dp, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().height(height).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun QuickItem(@StringRes label: Int, @DrawableRes icon: Int, height: Dp, iconTop: Dp, labelTop: Dp, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().height(height).interactiveTouch("menu_item", onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(iconTop))
-        Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark)
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Am.OnDark)
         Spacer(Modifier.height(labelTop - iconTop - 24.dp))
         Text(
             stringResource(label), Modifier.fillMaxWidth().padding(horizontal = 2.dp), color = Am.OnDark,

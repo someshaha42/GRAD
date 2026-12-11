@@ -52,8 +52,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.annotation.DrawableRes
 import app.absentmotion.platform.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -268,7 +269,7 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
             .clickable(enabled = clip == null) { playing = !playing }) {
             app.absentmotion.platform.SceneSurface(engine, 1, box, Modifier.fillMaxSize())
             if (clip == null && !playing) Box(Modifier.align(Alignment.Center).size(56.dp).clip(CircleShape).background(Color(0x66000000)), Alignment.Center) {
-                Icon(ChromeIcons.Play, stringResource(R.string.template_play), Modifier.size(32.dp), tint = Color.White)
+                Icon(painterResource(ChromeIcons.Play), stringResource(R.string.template_play), Modifier.size(32.dp), tint = Color.White)
             }
             val hint = when {
                 clip != null -> null
@@ -349,9 +350,9 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
 }
 
 @Composable
-private fun TopBar(title: String, icon: ImageVector, description: String, action: String, onBack: () -> Unit, onAction: () -> Unit) {
+private fun TopBar(title: String, @DrawableRes icon: Int, description: String, action: String, onBack: () -> Unit, onAction: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(48.dp)) {
-        Box(Modifier.size(48.dp).clickable(onClick = onBack), Alignment.Center) { Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark) }
+        Box(Modifier.size(48.dp).clickable(onClick = onBack), Alignment.Center) { Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Am.OnDark) }
         Text(title, Modifier.align(Alignment.Center), color = Am.OnDark, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Box(Modifier.align(Alignment.CenterEnd).height(48.dp).clickable(onClick = onAction).padding(horizontal = 16.dp), Alignment.Center) {
             Text(action, color = Am.Accent, fontSize = 18.sp, maxLines = 1)
@@ -396,10 +397,10 @@ private fun SlotCell(picture: ImageBitmap?, selected: Boolean, mode: MediaFillMo
     ) {
         picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         if (selected) Box(Modifier.align(Alignment.Center).size(40.dp).clip(CircleShape).background(Color(0x99000000)), Alignment.Center) {
-            Icon(HomeIcons.Replace, stringResource(R.string.template_replace), Modifier.size(24.dp), tint = Color.White)
+            Icon(painterResource(HomeIcons.Replace), stringResource(R.string.template_replace), Modifier.size(24.dp), tint = Color.White)
         }
         Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp).clip(CircleShape).background(Color(0x99000000)).clickable(onClick = onScale), Alignment.Center) {
-            Icon(when (mode) { MediaFillMode.Fill -> HomeIcons.CropFill; MediaFillMode.Fit -> HomeIcons.CropFit; MediaFillMode.Stretch -> HomeIcons.CropStretch }, stringResource(R.string.template_scale), Modifier.size(20.dp), tint = Color.White)
+            Icon(painterResource(when (mode) { MediaFillMode.Fill -> HomeIcons.CropFill; MediaFillMode.Fit -> HomeIcons.CropFit; MediaFillMode.Stretch -> HomeIcons.CropStretch }), stringResource(R.string.template_scale), Modifier.size(20.dp), tint = Color.White)
         }
     }
 }

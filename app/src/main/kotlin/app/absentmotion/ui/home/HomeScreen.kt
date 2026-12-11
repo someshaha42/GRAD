@@ -73,8 +73,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.annotation.DrawableRes
 import app.absentmotion.platform.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import app.absentmotion.ui.animation.webpTiledBackdrop
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -118,6 +120,7 @@ import app.absentmotion.ui.theme.enterFade
 import app.absentmotion.ui.theme.enterOnce
 import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.theme.pressScale
+import app.absentmotion.ui.interaction.interactiveTouch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -158,6 +161,8 @@ fun HomeScreen(
     onHistory: (ProjectInfo) -> Unit = {},
     onCollect: (String) -> Unit = {},
     changes: Int = 0,
+    onOpenSettings: (() -> Unit)? = null,
+    onOpenAbout: (() -> Unit)? = null,
 ) {
     var projects by remember { mutableStateOf<List<ProjectInfo>>(emptyList()) }
     var version by remember { mutableIntStateOf(0) }
@@ -171,6 +176,9 @@ fun HomeScreen(
     val context = LocalContext.current
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val wide = LocalWide.current
+    val openSettingsAction: () -> Unit = {
+        if (onOpenSettings != null) onOpenSettings() else scope.launch { drawer.open() }
+    }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { version++ }
     app.absentmotion.platform.BackHandler(search != null) { search = null }
@@ -187,14 +195,15 @@ fun HomeScreen(
     }
 
     ModalNavigationDrawer(
-        drawerContent = { SettingsDrawer(settings, drawer, onRestored = { version++ }) },
+        drawerContent = { SettingsDrawer(settings, drawer, onRestored = { version++ }, onOpenAbout = onOpenAbout) },
         drawerState = drawer,
+        gesturesEnabled = onOpenSettings == null,
         scrimColor = Color.Black.copy(alpha = 0.94f),
     ) {
         Box(Modifier.fillMaxSize().background(Am.HomeBg)) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                if (wide) WideHeader(page, tab, { p, t -> page = p; tab = t }, onSettings = { scope.launch { drawer.open() } }, onNew = { creating = true })
-                else TopBar(onMenu = { scope.launch { drawer.open() } }, search, { search = it })
+                if (wide) WideHeader(page, tab, { p, t -> page = p; tab = t }, onSettings = openSettingsAction, onNew = { creating = true })
+                else TopBar(onMenu = openSettingsAction, search, { search = it })
                 if (page == 1) TemplatesTab(store, version, onTemplate, onOpen, Modifier.weight(1f).then(if (wide) Modifier.widthIn(max = 760.dp).align(Alignment.CenterHorizontally) else Modifier), query) else ProjectsPane(
                     Modifier.weight(1f), shown, tab, { tab = it }, settings, version, onOpen, onExport, query,
                     onUpload = { picker.launch(arrayOf("text/xml", "application/xml", "application/zip", "application/octet-stream")) },
@@ -225,16 +234,16 @@ fun HomeScreen(
 @Composable
 private fun TopBar(onMenu: () -> Unit, search: String?, onSearch: (String?) -> Unit) {
     Box(Modifier.fillMaxWidth().height(57.dp)) {
-        Box(Modifier.align(Alignment.CenterStart).size(50.dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
-            Icon(HomeIcons.Menu, stringResource(R.string.settings), Modifier.size(24.dp), tint = Am.Navy)
+        Box(Modifier.align(Alignment.CenterStart).size(50.dp).interactiveTouch("icon_button", onClick = onMenu), contentAlignment = Alignment.Center) {
+            Icon(painterResource(HomeIcons.Menu), stringResource(R.string.settings), Modifier.size(24.dp), tint = Am.Navy)
         }
         if (search == null) Text("AbsentMotion", Modifier.align(Alignment.Center), color = Am.Navy, fontSize = 22.sp, fontWeight = FontWeight.Medium)
         else SearchField(
             search, { onSearch(it) }, Modifier.align(Alignment.Center).padding(horizontal = 56.dp).fillMaxWidth().height(40.dp),
             hint = stringResource(R.string.home_search_hint), background = Am.Card, content = Am.Navy, faint = Am.HomeDim, autoFocus = true,
         )
-        Box(Modifier.align(Alignment.CenterEnd).size(50.dp).clickable { onSearch(if (search == null) "" else null) }, contentAlignment = Alignment.Center) {
-            Icon(if (search == null) TextIcons.Search else HomeIcons.Close, stringResource(if (search == null) R.string.home_search else R.string.home_close_search), Modifier.size(24.dp), tint = Am.Navy)
+        Box(Modifier.align(Alignment.CenterEnd).size(50.dp).interactiveTouch("icon_button") { onSearch(if (search == null) "" else null) }, contentAlignment = Alignment.Center) {
+            Icon(painterResource(if (search == null) TextIcons.Search else HomeIcons.Close), stringResource(if (search == null) R.string.home_search else R.string.home_close_search), Modifier.size(24.dp), tint = Am.Navy)
         }
     }
 }
@@ -347,12 +356,12 @@ internal fun UploadCard(onUpload: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(HomeIcons.Upload, null, Modifier.size(48.dp), tint = Am.Navy)
+        Icon(painterResource(HomeIcons.Upload), null, Modifier.size(48.dp), tint = Am.Navy)
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.import_a_project_file), Modifier.weight(1f), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.width(16.dp))
         Box(
-            Modifier.height(40.dp).clip(RoundedCornerShape(14.dp)).background(Am.Navy).clickable(onClick = onUpload).padding(horizontal = 16.dp),
+            Modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(Am.Navy).interactiveTouch("primary_cta", onClick = onUpload).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) { Text(stringResource(R.string.choose_file), color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
     }
@@ -407,7 +416,7 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier.height(40.dp).shadow(3.dp, shape).clip(shape)
-            .background(animatedColor(if (selected) Am.Navy else Am.Card)).clickable(onClick = onClick).padding(horizontal = 16.dp),
+            .background(animatedColor(if (selected) Am.Navy else Am.Card)).interactiveTouch("tab_item", onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, color = animatedColor(if (selected) Am.OnNavy else Grey), fontSize = 18.sp, fontWeight = FontWeight.Medium)
@@ -422,7 +431,7 @@ private fun ListHeader(title: String?, byName: Boolean, onSort: (Boolean) -> Uni
         Box {
             Row(Modifier.height(48.dp).clickable { open = true }, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (byName) R.string.home_sort_by_name else R.string.home_sort_by_date), color = Am.Navy, fontSize = 15.sp)
-                Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.Navy)
+                Icon(painterResource(HomeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.Navy)
             }
             RefMenu(open, { open = false }, Am.Card, RoundedCornerShape(14.dp), Modifier.width(211.dp)) {
                 SortRow(stringResource(R.string.home_sort_name), byName) { open = false; onSort(true) }
@@ -463,7 +472,7 @@ private fun ProjectCard(
     Box(
         modifier.padding(bottom = 12.dp).fillMaxWidth().height(96.dp)
             .onGloballyPositioned { coords[0] = it }
-            .clip(RoundedCornerShape(12.dp)).background(Am.Card).clickable(onClick = onOpen),
+            .clip(RoundedCornerShape(12.dp)).background(Am.Card).interactiveTouch("card_item", onClick = onOpen),
     ) {
         Thumbnail(info, version, thumbs, Modifier.padding(8.dp))
         Column(Modifier.padding(start = 104.dp, top = 16.dp, end = 52.dp)) {
@@ -479,10 +488,10 @@ private fun ProjectCard(
             }
         }
         Box(
-            Modifier.align(Alignment.CenterEnd).size(48.dp).clickable { coords[0]?.let { onMenu(it.boundsInRoot()) } },
+            Modifier.align(Alignment.CenterEnd).size(48.dp).interactiveTouch("icon_button") { coords[0]?.let { onMenu(it.boundsInRoot()) } },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey)
+            Icon(painterResource(HomeIcons.More), stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey)
         }
         Box(Modifier.align(Alignment.BottomEnd).offset(y = 8.dp)) {
             RefMenu(menuOpen, onDismissMenu, Am.Card, RoundedCornerShape(14.dp), Modifier.width(270.dp)) {
@@ -499,26 +508,26 @@ private fun ProjectCard(
 }
 
 @Composable
-private fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
+private fun MenuRow(label: String, @DrawableRes icon: Int, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(48.dp).interactiveTouch("menu_item", onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), color = Am.HomeInk, fontSize = 16.sp)
-        Icon(icon, null, Modifier.size(24.dp), tint = Am.HomeInk)
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Am.HomeInk)
     }
 }
 
 @Composable
-private fun Fact(icon: ImageVector, text: String) {
+private fun Fact(@DrawableRes icon: Int, text: String) {
     Row(Modifier.widthIn(min = 85.dp).height(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(16.dp), tint = Grey)
+        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = Grey)
         Spacer(Modifier.width(6.dp))
         Text(text, color = FactText, fontSize = 12.sp, maxLines = 1)
     }
 }
 
-private fun facts(p: ProjectInfo): List<List<Pair<ImageVector, String>>> {
+private fun facts(p: ProjectInfo): List<List<Pair<Int, String>>> {
     val ratio = aspectName(p.width, p.height)
     val first = if (ratio != null) {
         listOf(HomeIcons.Aspect to ratio, HomeIcons.Resolution to "${minOf(p.width, p.height)}p")
@@ -557,19 +566,9 @@ private fun Thumbnail(info: ProjectInfo, version: Int, cache: MutableMap<String,
     }
 }
 
-internal fun Modifier.checkerboard(cell: Dp): Modifier = drawWithCache {
-    val c = cell.toPx()
-    val dark = Path()
-    for (row in 0 until (size.height / c).toInt() + 1) {
-        for (col in 0 until (size.width / c).toInt() + 1) {
-            if ((row + col) % 2 == 0) dark.addRect(Rect(col * c, row * c, (col + 1) * c, (row + 1) * c))
-        }
-    }
-    onDrawBehind {
-        drawRect(Color(0xFFE5E5E5))
-        drawPath(dark, Color(0xFFCCCCCC))
-    }
-}
+@Composable
+internal fun Modifier.checkerboard(@Suppress("UNUSED_PARAMETER") cell: Dp): Modifier =
+    webpTiledBackdrop(R.drawable.bg_checker_tile)
 
 @Composable
 private fun EmptyState(element: Boolean, arrow: Boolean = true) {
@@ -584,7 +583,7 @@ private fun EmptyState(element: Boolean, arrow: Boolean = true) {
                 Text(promptText(), color = Am.Navy, fontSize = 17.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
             }
         }
-        if (arrow) Icon(HomeIcons.ArrowDown, null, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).size(56.dp), tint = Am.HomeInk)
+        if (arrow) Icon(painterResource(HomeIcons.ArrowDown), null, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).size(56.dp), tint = Am.HomeInk)
     }
 }
 
@@ -613,22 +612,23 @@ private fun BottomBar(onNew: () -> Unit, page: Int, onPage: (Int) -> Unit, modif
                 BarItem(stringResource(R.string.home_tab_templates), if (page == 1) HomeIcons.TemplatesTabOn else HomeIcons.TemplatesTab) { onPage(1) }
             }
         }
-        val press = remember { MutableInteractionSource() }
         Box(
-            Modifier.align(Alignment.TopCenter).size(56.dp).pressScale(press)
+            Modifier.align(Alignment.TopCenter).size(56.dp)
                 .shadow(14.dp, CircleShape, ambientColor = Am.Accent, spotColor = Am.Accent)
-                .background(Am.Accent, CircleShape).clickable(interactionSource = press, indication = null, onClick = onNew),
+                .clip(CircleShape)
+                .background(Am.Accent, CircleShape)
+                .interactiveTouch("floating_add", onClick = onNew),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(HomeIcons.Plus, stringResource(R.string.home_new_project), Modifier.size(24.dp), tint = Am.OnAccent)
+            Icon(painterResource(HomeIcons.Plus), stringResource(R.string.home_new_project), Modifier.size(24.dp), tint = Am.OnAccent)
         }
     }
 }
 
 @Composable
-private fun BarItem(label: String, icon: ImageVector, onClick: () -> Unit) {
-    Column(Modifier.width(78.dp).height(48.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, null, Modifier.size(24.dp), tint = Am.Navy)
+private fun BarItem(label: String, @DrawableRes icon: Int, onClick: () -> Unit) {
+    Column(Modifier.width(78.dp).height(48.dp).interactiveTouch("tab_item", onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Am.Navy)
         Spacer(Modifier.height(8.dp))
         Text(label, color = Am.Navy, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }

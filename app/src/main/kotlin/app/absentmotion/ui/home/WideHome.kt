@@ -24,8 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,13 +54,13 @@ internal fun WideHeader(page: Int, tab: Int, onTab: (page: Int, tab: Int) -> Uni
 }
 
 @Composable
-private fun HeaderButton(label: String, icon: ImageVector, background: Color, content: Color, onClick: () -> Unit) {
+private fun HeaderButton(label: String, @DrawableRes icon: Int, background: Color, content: Color, onClick: () -> Unit) {
     Button(
         onClick, Modifier.height(40.dp), shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = content),
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) {
-        Icon(icon, null, Modifier.size(20.dp))
+        Icon(painterResource(icon), null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
     }

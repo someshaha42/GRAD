@@ -53,6 +53,7 @@ import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sin
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -107,7 +108,7 @@ internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrar
                         Modifier.size(75.dp).clip(RoundedCornerShape(2.dp)).background(Am.Well).clickable { speaking = true },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                     ) {
-                        Icon(ChromeIcons.Captions, null, Modifier.size(20.dp), tint = Am.OnDark)
+                        Icon(painterResource(ChromeIcons.Captions), null, Modifier.size(20.dp), tint = Am.OnDark)
                         Text(stringResource(R.string.text_to_speech), Modifier.padding(top = 4.dp), color = Am.OnDark, fontSize = 11.sp, maxLines = 1)
                     }
                 }
@@ -134,7 +135,7 @@ internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrar
                                     scope.launch { adding = true; try { audioDeclaration(context, file.uri)?.let { state.keepCopy(context, it) }?.let { state.addAudio(it) } } finally { adding = false } }
                                 },
                             Alignment.Center,
-                        ) { Icon(ChromeIcons.Plus, stringResource(R.string.audiotab_add), Modifier.size(16.dp), tint = Color.White) }
+                        ) { Icon(painterResource(ChromeIcons.Plus), stringResource(R.string.audiotab_add), Modifier.size(16.dp), tint = Color.White) }
                     }
                 }
             }

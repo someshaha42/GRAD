@@ -20,8 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import app.absentmotion.editor.chosenLayers
 import app.absentmotion.editor.deleteChosen
 import app.absentmotion.editor.alignClipTimes
@@ -264,9 +265,9 @@ internal fun MultiTopBar(state: EditorState, modifier: Modifier) {
 }
 
 @Composable
-private fun SelectionButton(icon: ImageVector, description: String, modifier: Modifier, tint: Color, enabled: Boolean = true, action: () -> Unit) {
+private fun SelectionButton(@DrawableRes icon: Int, description: String, modifier: Modifier, tint: Color, enabled: Boolean = true, action: () -> Unit) {
     Box(modifier.alpha(if (enabled) 1f else DimAlpha).clickable(enabled = enabled, onClick = action), Alignment.Center) {
-        Icon(icon, description, Modifier.size(24.dp), tint = tint)
+        Icon(painterResource(icon), description, Modifier.size(24.dp), tint = tint)
     }
 }
 

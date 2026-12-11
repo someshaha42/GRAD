@@ -43,12 +43,12 @@ import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
 @Composable
-fun EditorScreen(state: EditorState, onExit: () -> Unit) {
+fun EditorScreen(state: EditorState, onExit: () -> Unit, externalCamera: Boolean = false) {
     val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize()) {
         EditorBody(state, onExit)
         state.fullColor?.let { PhoneScreen { Box(Modifier.fillMaxSize().enterFade()) { FullColorPicker(state, it) } } }
-        if (state.cameraOpen) EditorCamera(state, scope)
+        if (state.cameraOpen && !externalCamera) EditorCamera(state, scope)
     }
 }
 

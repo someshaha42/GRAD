@@ -47,6 +47,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -149,5 +150,5 @@ private val RoundedCorner = androidx.compose.foundation.shape.RoundedCornerShape
 @Composable
 private fun Picked(label: String?) {
     Text(label ?: "—", Modifier.widthIn(max = 220.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    Icon(ChromeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.OnDark)
+    Icon(painterResource(ChromeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.OnDark)
 }

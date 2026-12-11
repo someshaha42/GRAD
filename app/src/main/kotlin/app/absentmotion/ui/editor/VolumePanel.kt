@@ -50,6 +50,7 @@ import app.absentmotion.ui.editor.panels.EasingPanel
 import app.absentmotion.ui.editor.panels.PanelIcon
 import app.absentmotion.ui.editor.panels.dimmed
 import app.absentmotion.ui.editor.panels.px
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.theme.Am
@@ -88,7 +89,7 @@ internal fun VolumePanel(state: EditorState, modifier: Modifier = Modifier) {
                 Text(if (count == 0) stringResource(R.string.volume_audio_effects) else stringResource(R.string.volume_audio_effects_count, count.toString()), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
             }
             Box(Modifier.width(183.px).fillMaxHeight().clickable { state.volumeOpen = false }, Alignment.Center) {
-                Icon(AudioIcons.Speaker, volumeLabel, Modifier.size(32.dp), tint = VolumeGreen)
+                Icon(painterResource(AudioIcons.Speaker), volumeLabel, Modifier.size(32.dp), tint = VolumeGreen)
                 Canvas(Modifier.align(Alignment.BottomStart).padding(start = 14.px, bottom = 14.px).size(4.dp)) {
                     drawPath(Path().apply { moveTo(0f, 0f); lineTo(0f, size.height); lineTo(size.width, size.height); close() }, Am.OnDark.copy(alpha = 0.3f))
                 }
@@ -105,7 +106,7 @@ internal fun VolumePanel(state: EditorState, modifier: Modifier = Modifier) {
             }
             Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(65.px))
-                Icon(AudioIcons.Level, null, Modifier.size(15.dp, 12.dp), tint = Am.OnDark.copy(alpha = 0.5f))
+                Icon(painterResource(AudioIcons.Level), null, Modifier.size(15.dp, 12.dp), tint = Am.OnDark.copy(alpha = 0.5f))
                 Spacer(Modifier.width(23.px))
                 VolumeSlider(percent, state, Modifier.width(440.px).height(113.px))
                 Spacer(Modifier.width(23.px))

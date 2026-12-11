@@ -30,8 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.interaction.interactiveTouch
 
 private const val HOME_PAGE = "https://github.com/Comett1225/AbsentMotion"
 
@@ -60,11 +62,20 @@ fun AboutScreen(onClose: () -> Unit) {
     Dialog({ if (licences) licences = false else onClose() }, sheetDialogProperties()) {
         PhoneScreen {
             DialogStatusBarIcons(darkIcons = Am.Card.luminance() > 0.5f)
-            Box(Modifier.fillMaxSize().background(Am.SheetBg)) {
-                if (licences) LicencesPage { licences = false }
-                else AboutPage(onClose, onLicences = { licences = true })
-            }
+            AboutContent(onClose = onClose, licences = licences, onLicencesChange = { licences = it })
         }
+    }
+}
+
+@Composable
+fun AboutContent(
+    onClose: () -> Unit,
+    licences: Boolean = false,
+    onLicencesChange: (Boolean) -> Unit = {},
+) {
+    Box(Modifier.fillMaxSize().background(Am.SheetBg)) {
+        if (licences) LicencesPage { onLicencesChange(false) }
+        else AboutPage(onClose, onLicences = { onLicencesChange(true) })
     }
 }
 
@@ -85,11 +96,11 @@ private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit) {
             Body(stringResource(R.string.about_compatibility_note))
             Spacer(Modifier.height(20.dp))
             Row(
-                Modifier.fillMaxWidth().height(44.dp).clip(RowShape).background(Am.Card).clickable(onClick = onLicences).padding(start = 15.dp, end = 7.dp),
+                Modifier.fillMaxWidth().height(48.dp).clip(RowShape).background(Am.Card).interactiveTouch("menu_item", onClick = onLicences).padding(start = 15.dp, end = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.open_source_licences), Modifier.weight(1f), color = Am.HomeInk, fontSize = 14.sp)
-                Icon(HomeIcons.ChevronRight, null, Modifier.size(24.dp), tint = Am.HomeMid)
+                Icon(painterResource(HomeIcons.ChevronRight), null, Modifier.size(24.dp), tint = Am.HomeMid)
             }
             Spacer(Modifier.height(24.dp))
             Text(stringResource(R.string.project_home_page), color = Am.HomeMid, fontSize = 12.sp)
@@ -105,10 +116,10 @@ private val RowShape = RoundedCornerShape(7.dp)
 private fun Body(text: String) = Text(text, color = Am.HomeInk, fontSize = 14.sp, lineHeight = 20.sp)
 
 @Composable
-internal fun TitleBar(title: String, icon: ImageVector, description: String, onClick: () -> Unit) {
+internal fun TitleBar(title: String, @DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().background(Am.Card).statusBarsPadding().height(49.dp)) {
-        Box(Modifier.size(44.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(24.dp), tint = Am.Navy)
+        Box(Modifier.size(48.dp).interactiveTouch("icon_button", onClick = onClick), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Am.Navy)
         }
         Text(title, Modifier.align(Alignment.Center), color = Am.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(0.7.dp).background(Am.HomeLine))

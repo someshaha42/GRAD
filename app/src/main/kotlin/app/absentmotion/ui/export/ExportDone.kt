@@ -9,9 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,8 @@ import app.absentmotion.ui.theme.enterFade
 import app.absentmotion.ui.theme.presence
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.animation.WebpSolidBackdrop
+import app.absentmotion.ui.interaction.interactiveTouch
 
 @Composable
 fun DoneScreen(kind: ExportKind, result: ExportResult, onClose: () -> Unit, onShare: () -> Unit) {
@@ -41,7 +44,8 @@ fun DoneScreen(kind: ExportKind, result: ExportResult, onClose: () -> Unit, onSh
                 )
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().background(Am.Scrim)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            WebpSolidBackdrop(R.drawable.bg_solid_scrim, Modifier.matchParentSize())
             app.absentmotion.platform.ExportMediaPreview(kind, result.uris)
         }
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -63,12 +67,12 @@ private fun shareLabel(kind: ExportKind) = when (kind) {
 }
 
 @Composable
-private fun BottomButton(label: String, icon: ImageVector?, onClick: () -> Unit) {
+private fun BottomButton(label: String, @DrawableRes icon: Int?, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(57.dp).clip(RoundedCornerShape(5.dp)).background(Am.NavyHi).clickable(onClick = onClick),
+        Modifier.fillMaxWidth().height(57.dp).clip(RoundedCornerShape(5.dp)).background(Am.NavyHi).interactiveTouch("primary_cta", onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, null, Modifier.padding(horizontal = 15.dp).size(20.dp), tint = Am.OnNavy)
+        if (icon != null) Icon(painterResource(icon), null, Modifier.padding(horizontal = 15.dp).size(20.dp), tint = Am.OnNavy)
         Text(label, Modifier.padding(end = if (icon != null) 15.dp else 0.dp), color = Am.OnNavy, fontSize = 17.sp)
     }
 }

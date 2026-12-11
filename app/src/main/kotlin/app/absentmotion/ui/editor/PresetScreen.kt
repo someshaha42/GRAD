@@ -74,6 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -135,7 +136,7 @@ fun PresetScreen(state: EditorState) {
         Spacer(Modifier.height(16.dp))
         Box(Modifier.fillMaxWidth().height(48.dp)) {
             Box(Modifier.size(48.dp).padding(start = 4.dp).clickable { state.presetsOpen = false }, Alignment.Center) {
-                Icon(ChromeIcons.Back, stringResource(R.string.preset_back), Modifier.size(24.dp), tint = Am.OnDark)
+                Icon(painterResource(ChromeIcons.Back), stringResource(R.string.preset_back), Modifier.size(24.dp), tint = Am.OnDark)
             }
             Text(stringResource(R.string.try_a_preset), Modifier.align(Alignment.Center), color = Am.OnDark, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Box(
@@ -155,7 +156,7 @@ fun PresetScreen(state: EditorState) {
         ) {
             app.absentmotion.platform.SceneSurface(state.engine, 1, box, Modifier.fillMaxSize())
             if (!playing) Box(Modifier.align(Alignment.Center).size(56.dp).clip(CircleShape).background(Color(0x66000000)), Alignment.Center) {
-                Icon(ChromeIcons.Play, stringResource(R.string.preset_play), Modifier.size(32.dp), tint = Color.White)
+                Icon(painterResource(ChromeIcons.Play), stringResource(R.string.preset_play), Modifier.size(32.dp), tint = Color.White)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -186,7 +187,7 @@ fun PresetScreen(state: EditorState) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Box(Modifier.size(48.dp).clickable { menuFor = preset.id }, Alignment.Center) {
-                        Icon(PanelIcons.More, stringResource(R.string.preset_more), Modifier.size(24.dp), tint = Am.OnDark)
+                        Icon(painterResource(PanelIcons.More), stringResource(R.string.preset_more), Modifier.size(24.dp), tint = Am.OnDark)
                         if (menuFor == preset.id) MenuPopup(DropOrRise, { menuFor = null }) {
                             MenuRow(stringResource(R.string.rename)) { menuFor = null; renaming = preset }
                             MenuRow(stringResource(R.string.delete)) {

@@ -28,7 +28,7 @@ import java.util.zip.ZipOutputStream
 class ImporterTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val samples = TestData.scenes
+    private val samples get() = TestData.scenes
 
     private fun store() = ProjectStore(tmp.newFolder())
 

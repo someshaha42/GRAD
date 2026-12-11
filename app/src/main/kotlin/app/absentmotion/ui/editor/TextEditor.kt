@@ -36,6 +36,7 @@ import app.absentmotion.ui.editor.panels.ColourSwatch
 import app.absentmotion.ui.editor.panels.ThinSlider
 import app.absentmotion.ui.theme.Am
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -69,25 +70,25 @@ internal fun TextEditor(state: EditorState) {
                     Box(Modifier.padding(1.5.dp).width(38.dp).fillMaxHeight().background(TextControl, RoundedCornerShape(2.dp)).clickable {
                         val alignments = listOf("left", "center", "right")
                         state.editSelected { it.withTextAlign(alignments[(alignments.indexOf(it.textAlign) + 1) % alignments.size]) }
-                    }, contentAlignment = Alignment.Center) { Icon(alignIcon, stringResource(R.string.text_alignment), Modifier.size(24.dp), tint = Am.OnDark) }
+                    }, contentAlignment = Alignment.Center) { Icon(painterResource(alignIcon), stringResource(R.string.text_alignment), Modifier.size(24.dp), tint = Am.OnDark) }
                     Row(Modifier.padding(1.5.dp).weight(1f).fillMaxHeight().background(TextControl).clickable { popup = if (popup == "font") "" else "font" },
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(FontName.parse(layer.font).label, Modifier.weight(1f).padding(start = 6.dp), fontSize = 16.sp, fontFamily = rememberFontFamily(library, layer.font),
                             color = if (popup == "font") Am.Accent else Am.OnDark, maxLines = 1)
-                        Icon(if (popup == "font") TextIcons.Up else TextIcons.Down, null, Modifier.padding(horizontal = 6.dp).size(16.dp),
+                        Icon(painterResource(if (popup == "font") TextIcons.Up else TextIcons.Down), null, Modifier.padding(horizontal = 6.dp).size(16.dp),
                             tint = if (popup == "font") Am.Accent else Am.OnDark)
                     }
                     Row(Modifier.padding(1.5.dp).width(80.dp).fillMaxHeight().background(TextControl).clickable {
                         keyboard?.hide(); popup = if (popup == "size") "" else "size"
                     }, verticalAlignment = Alignment.CenterVertically) {
                         Text("${layer.textSize.roundToInt()}pt", Modifier.weight(1f).padding(start = 6.dp), color = if (popup == "size") Am.Accent else Am.OnDark, fontSize = 16.sp)
-                        Icon(if (popup == "size") TextIcons.DownOutline else TextIcons.Down, null, Modifier.padding(horizontal = 6.dp).size(16.dp),
+                        Icon(painterResource(if (popup == "size") TextIcons.DownOutline else TextIcons.Down), null, Modifier.padding(horizontal = 6.dp).size(16.dp),
                             tint = if (popup == "size") Am.Accent else Am.OnDark)
                     }
                     Box(Modifier.padding(1.5.dp).width(38.dp).fillMaxHeight().background(TextControl).clickable { keyboard?.hide(); popup = if (popup == "color") "" else "color" }, contentAlignment = Alignment.Center) {
                         ColourSwatch(layer.fillColor, 24.dp)
                     }
-                    FontIconButton(TextIcons.Tick, stringResource(R.string.done), finish)
+                    FontIconButton(TextIcons.Tick, stringResource(R.string.done), onClick = finish)
                 }
                 Preview(state, Modifier.fillMaxWidth().height(previewHeight))
                 TextContent(state, layer, Modifier.fillMaxWidth().height(60.dp))
@@ -153,7 +154,7 @@ private fun FontStrip(library: FontLibrary, current: String, modifier: Modifier,
                 val active = name == current
                 Row(Modifier.width(if (header != null) 85.dp else 65.dp).fillMaxHeight()
                     .then(if (header != null) Modifier.background(Brush.horizontalGradient(listOf(Am.Chosen.copy(alpha = 0.69f), Am.Chosen.copy(alpha = 0f))), RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp)) else Modifier)) {
-                    if (header != null) Icon(header, null, Modifier.width(20.dp).fillMaxHeight().padding(2.dp), tint = if (header == TextIcons.FilledStar) Am.Gold else Am.OnDark)
+                    if (header != null) Icon(painterResource(header), null, Modifier.width(20.dp).fillMaxHeight().padding(2.dp), tint = if (header == TextIcons.FilledStar) Am.Gold else Am.OnDark)
                     Column(Modifier.width(65.dp).fillMaxHeight().padding(3.dp)
                         .border(if (active) 1.dp else 0.dp, if (active) Am.Accent else Color.Transparent, RoundedCornerShape(5.dp))
                         .clickable { onPick(name) }.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -165,7 +166,7 @@ private fun FontStrip(library: FontLibrary, current: String, modifier: Modifier,
             }
         }
         Row(Modifier.height(33.dp).background(TextControl).clickable(onClick = onViewAll).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(TextIcons.ViewAll, null, Modifier.size(20.dp), tint = Am.OnDark)
+            Icon(painterResource(TextIcons.ViewAll), null, Modifier.size(20.dp), tint = Am.OnDark)
             Spacer(Modifier.width(5.dp))
             Text(stringResource(R.string.show_all_fonts), color = Am.OnDark, fontSize = 16.sp)
         }

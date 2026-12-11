@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -99,15 +98,6 @@ private fun ZoomBlock(state: EditorState) {
 
 private fun DrawScope.units(width: Float, block: DrawScope.() -> Unit) = scale(size.width / width, Offset.Zero, block)
 
-private fun svg(data: String): Path = PathParser().parsePathString(data).toPath()
-
-private const val GRID_GLYPH = "M5 3L19 3A2 2 0 0 1 21 5L21 19A2 2 0 0 1 19 21L5 21A2 2 0 0 1 3 19L3 5A2 2 0 0 1 5 3ZM3 9L21 9M3 15L21 15M9 3L9 21M15 3L15 21"
-private const val VIDEO_GLYPH = "M16 13L21.223 16.482A0.5 0.5 0 0 0 22 16.066L22 7.87A0.5 0.5 0 0 0 21.248 7.438L16 10.5M4 6L14 6A2 2 0 0 1 16 8L16 16A2 2 0 0 1 14 18L4 18" +
-            "A2 2 0 0 1 2 16L2 8A2 2 0 0 1 4 6Z"
-private const val VIDEO_OFF_GLYPH = "M10.66 6L14 6A2 2 0 0 1 16 8L16 10.5L21.248 7.438A0.5 0.5 0 0 1 22 7.87L22 16.066M16 16A2 2 0 0 1 14 18L4 18A2 2 0 0 1 2 16L2 8A2 2 0 0 1 4 6L6 6M2 2" +
-            "L22 22"
-private const val ZOOM_GLYPH = "M3 11A8 8 0 1 0 19 11A8 8 0 1 0 3 11ZM21 21L16.65 16.65M11 8L11 14M8 11L14 11"
-
 private fun round(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 @Composable
@@ -125,14 +115,26 @@ private fun PixelIcon(on: Boolean) {
 @Composable
 private fun GridIcon(on: Boolean) {
     val colour = if (on) Am.Accent else Color.White
-    Canvas(Modifier.size(24.dp)) { units(24f) { drawPath(svg(GRID_GLYPH), colour, style = round(1.5f)) } }
+    Canvas(Modifier.size(24.dp)) { units(24f) {
+        val stroke = round(1.5f)
+        drawRoundRect(colour, Offset(3f, 3f), Size(18f, 18f), CornerRadius(2f, 2f), style = stroke)
+        drawLine(colour, Offset(3f, 9f), Offset(21f, 9f), 1.5f, StrokeCap.Round)
+        drawLine(colour, Offset(3f, 15f), Offset(21f, 15f), 1.5f, StrokeCap.Round)
+        drawLine(colour, Offset(9f, 3f), Offset(9f, 21f), 1.5f, StrokeCap.Round)
+        drawLine(colour, Offset(15f, 3f), Offset(15f, 21f), 1.5f, StrokeCap.Round)
+    } }
 }
 
 @Composable
 private fun SoloIcon(mode: Int, enabled: Boolean) {
     val colour = if (mode == 0) Color.White else Am.Accent
-    val top = svg("M12.5 3.4L23 8.8L12.5 14.2L2 8.8Z")
-    val under = Path.combine(PathOperation.Difference, svg("M2 13.6L12.5 19L23 13.6L12.5 8.2Z"), top)
+    val top = Path().apply {
+        moveTo(12.5f, 3.4f); lineTo(23f, 8.8f); lineTo(12.5f, 14.2f); lineTo(2f, 8.8f); close()
+    }
+    val bottom = Path().apply {
+        moveTo(2f, 13.6f); lineTo(12.5f, 19f); lineTo(23f, 13.6f); lineTo(12.5f, 8.2f); close()
+    }
+    val under = Path.combine(PathOperation.Difference, bottom, top)
     Canvas(Modifier.size(25.dp, 22.dp).alpha(if (enabled) 1f else DimAlpha)) { units(25f) {
         drawPath(under, colour, alpha = when (mode) { 0 -> 0.7f; 1 -> 0.3f; else -> 0.8f })
         drawPath(top, colour, alpha = when (mode) { 0 -> 0.92f; 1 -> 1f; else -> 0.5f })
@@ -143,11 +145,19 @@ private fun SoloIcon(mode: Int, enabled: Boolean) {
 @Composable
 private fun CameraIcon(on: Boolean, enabled: Boolean) {
     val colour = if (!enabled) DisabledTint else if (on) Am.Accent else Color.White
-    val glyph = svg(if (on) VIDEO_GLYPH else VIDEO_OFF_GLYPH)
+    val lens = Path().apply {
+        moveTo(16f, 10.5f); lineTo(21.6f, 7.6f); lineTo(21.6f, 16.4f); lineTo(16f, 13.3f); close()
+    }
     Canvas(Modifier.size(27.dp, 23.dp)) { units(27f) {
         withTransform({ translate(13.5f, 11.5f); scale(1.1f, 1.1f, Offset.Zero); translate(-12f, -12f) }) {
-            if (on) drawPath(glyph, colour)
-            drawPath(glyph, colour, style = round(1.5f))
+            val stroke = round(1.5f)
+            if (on) {
+                drawRoundRect(colour, Offset(2f, 6f), Size(14f, 12f), CornerRadius(2f, 2f))
+                drawPath(lens, colour)
+            }
+            drawRoundRect(colour, Offset(2f, 6f), Size(14f, 12f), CornerRadius(2f, 2f), style = stroke)
+            drawPath(lens, colour, style = stroke)
+            if (!on) drawLine(colour, Offset(2f, 2f), Offset(22f, 22f), 1.6f, StrokeCap.Round)
         }
     } }
 }
@@ -158,7 +168,10 @@ internal fun CanvasZoomIcon(on: Boolean, guide: Boolean) {
     Canvas(Modifier.size(28.dp)) { units(28f) {
         drawRoundRect(if (guide) Color.White.copy(alpha = 0.2f) else Color(0xFF2C3046), size = Size(28f, 28f), cornerRadius = CornerRadius(3f))
         withTransform({ translate(14f, 14f); scale(0.8f, 0.8f, Offset.Zero); translate(-12f, -12f) }) {
-            drawPath(svg(ZOOM_GLYPH), glyph, style = round(1.9f))
+            drawCircle(glyph, radius = 8f, center = Offset(11f, 11f), style = round(1.9f))
+            drawLine(glyph, Offset(21f, 21f), Offset(16.65f, 16.65f), 1.9f, StrokeCap.Round)
+            drawLine(glyph, Offset(11f, 8f), Offset(11f, 14f), 1.9f, StrokeCap.Round)
+            drawLine(glyph, Offset(8f, 11f), Offset(14f, 11f), 1.9f, StrokeCap.Round)
         }
     } }
 }

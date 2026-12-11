@@ -54,6 +54,8 @@ import app.absentmotion.model.Handle
 import app.absentmotion.model.Knot
 import app.absentmotion.model.Pt
 import app.absentmotion.model.hit
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.theme.Am
@@ -179,18 +181,18 @@ internal fun PointPanel(state: EditorState, mode: PointMode) {
             PanelButton(ChromeIcons.Back, stringResource(R.string.topbar_back), Modifier.weight(1f)) { state.leaveDrawing() }
             val closable = contour?.canToggleClosed == true
             Box(Modifier.weight(1f).fillMaxWidth().alpha(if (closable) 1f else DimAlpha).clickable(enabled = closable) { state.toggleClosed(mode) }, Alignment.Center) {
-                Icon(if (contour?.closed == true) DrawingIcons.PathOpen else DrawingIcons.PathClosed, stringResource(if (contour?.closed == true) R.string.a11y_open_path else R.string.a11y_close_path), Modifier.size(24.dp), tint = Am.OnDark)
+                Icon(painterResource(if (contour?.closed == true) DrawingIcons.PathOpen else DrawingIcons.PathClosed), stringResource(if (contour?.closed == true) R.string.a11y_open_path else R.string.a11y_close_path), Modifier.size(24.dp), tint = Am.OnDark)
             }
             val curvable = knot != null && mode.handle != Handle.Add
             Box(Modifier.weight(1f).fillMaxWidth().alpha(if (curvable) 1f else DimAlpha).clickable(enabled = curvable) { state.toggleCurve(mode) }, Alignment.Center) {
-                Icon(if (knot?.sharp != false) DrawingIcons.VertexCurved else DrawingIcons.VertexSharp, stringResource(if (knot?.sharp != false) R.string.a11y_curved_point else R.string.a11y_sharp_point), Modifier.size(28.dp), tint = Am.OnDark)
+                Icon(painterResource(if (knot?.sharp != false) DrawingIcons.VertexCurved else DrawingIcons.VertexSharp), stringResource(if (knot?.sharp != false) R.string.a11y_curved_point else R.string.a11y_sharp_point), Modifier.size(28.dp), tint = Am.OnDark)
             }
             val adding = mode.handle == Handle.Add
             val usable = if (adding) contour != null && (contour.endsAt(mode.point) || contour.knots.size > 1) else knot != null
             Box(Modifier.weight(1f).fillMaxWidth().alpha(if (usable) 1f else DimAlpha).clickable(enabled = usable) {
                 if (adding) state.placePoint(mode) else state.deletePoint(mode)
             }, Alignment.Center) {
-                Icon(if (adding) DrawingIcons.AddPoint else DrawingIcons.DeletePoint, stringResource(if (adding) R.string.a11y_add_point else R.string.a11y_delete_point), Modifier.size(24.dp), tint = Am.OnDark)
+                Icon(painterResource(if (adding) DrawingIcons.AddPoint else DrawingIcons.DeletePoint), stringResource(if (adding) R.string.a11y_add_point else R.string.a11y_delete_point), Modifier.size(24.dp), tint = Am.OnDark)
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Divider))
@@ -201,8 +203,8 @@ internal fun PointPanel(state: EditorState, mode: PointMode) {
 }
 
 @Composable
-private fun PanelButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().clickable(onClick = onClick), Alignment.Center) { Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark) }
+private fun PanelButton(@DrawableRes icon: Int, description: String, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.fillMaxWidth().clickable(onClick = onClick), Alignment.Center) { Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Am.OnDark) }
 }
 
 @Composable
@@ -284,9 +286,9 @@ private fun LockButton(label: String, on: Boolean, visible: Boolean, enabled: Bo
 }
 
 @Composable
-private fun ContourArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun ContourArrow(@DrawableRes icon: Int, onClick: () -> Unit) {
     Box(Modifier.size(35.dp, 30.dp).clip(RoundedCornerShape(5.dp)).background(Am.PanelInset).background(Am.OnDark.copy(alpha = 0.13f)).clickable(onClick = onClick), Alignment.Center) {
-        Icon(icon, null, Modifier.size(22.dp), tint = Am.Faint)
+        Icon(painterResource(icon), null, Modifier.size(22.dp), tint = Am.Faint)
     }
 }
 
@@ -321,6 +323,6 @@ private fun HandleChip(present: Boolean, selected: Boolean, onClick: () -> Unit)
 @Composable
 private fun PlusCell(selected: Boolean, onClick: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(26.dp).clickable(onClick = onClick), Alignment.Center) {
-        Icon(DrawingIcons.AddPoint, null, Modifier.size(18.dp), tint = animatedColor(if (selected) Am.Accent else Am.Faint))
+        Icon(painterResource(DrawingIcons.AddPoint), null, Modifier.size(18.dp), tint = animatedColor(if (selected) Am.Accent else Am.Faint))
     }
 }

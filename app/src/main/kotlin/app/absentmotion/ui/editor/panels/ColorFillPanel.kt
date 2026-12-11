@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.absentmotion.R
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -48,7 +49,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -120,7 +120,7 @@ internal fun Layer.withMediaFill(media: MediaDeclaration): Layer {
 }
 
 @Composable
-private fun RowScope.FillTab(icon: ImageVector, description: String, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun RowScope.FillTab(@DrawableRes icon: Int, description: String, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = description }.background(if (active) TabActive else Am.Field)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier.dimmed()),

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
@@ -45,7 +46,7 @@ fun PlayBar(state: EditorState, modifier: Modifier = Modifier) {
                 if (state.previewPanelOpen) ChromeIcons.PreviewModeOpen else ChromeIcons.PreviewMode, stringResource(R.string.play_preview_mode), Modifier.fillMaxSize(),
                 iconSize = DpSize(24.dp, 36.dp),
             ) { state.previewPanelOpen = !state.previewPanelOpen }
-            if (state.cameraMode && !state.previewPanelOpen) Icon(ChromeIcons.PreviewCamera, null, Modifier.align(Alignment.Center).size(20.dp, 37.dp), tint = Am.Accent)
+            if (state.cameraMode && !state.previewPanelOpen) Icon(painterResource(ChromeIcons.PreviewCamera), null, Modifier.align(Alignment.Center).size(20.dp, 37.dp), tint = Am.Accent)
         }
         Presence(menuOpen) { CopyPasteMenu(state) { menuOpen = false } }
     }

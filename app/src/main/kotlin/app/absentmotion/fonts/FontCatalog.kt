@@ -19,55 +19,55 @@ object FontCatalog {
     }
     private val families = """
 Roboto|1|7,22,23,33|4,7|1
-Open Sans|1|7,22,23,33|4,7|1
+Open Sans|1|7,22,23,33|4,7|0
 Inter|1|7,22,23,33|4,7|1
-Montserrat|1|7,22,23,33|4,7|1
-Poppins|1|9,22,23|4,7|1
-Roboto Mono|5|7,22,23,33|4,7|1
-Oswald|1|7,22,23,33|4,7|1
-DM Sans|1|22,23|4,7|1
-Raleway|1|7,22,23,33|4,7|1
-Playfair Display|2|7,22,23|4,7|1
-Nunito|1|7,22,23,33|4,7|1
-Roboto Slab|2|7,22,23,33|4,7|1
-Rubik|1|7,22,23|4,7|1
-Manrope|1|7,22,23,33|4,7|1
-Kanit|1|22,23,31,33|4,7|1
-Work Sans|1|22,23,33|4,7|1
-Lora|2|7,22,23|4,7|1
-Bebas Neue|3|22,23|4|1
-Quicksand|1|22,23,33|4,7|1
-JetBrains Mono|5|7,22,23,33|4,7|1
-Mulish|1|7,22,23,33|4,7|1
-Prompt|1|22,23,31,33|4,7|1
-Noto Serif|2|7,22,23,33|4,7|1
-Black Ops One|3|22,23|4|1
-Anton|3|22,23,33|4|1
-Dancing Script|4|22,23,33|4,7|1
-Cairo|1|1,22,23|4,7|1
-Bitter|2|7,22,23,33|4,7|1
-DM Serif Display|2|22,23|4|1
-Caveat|4|7,22,23|4,7|1
-Alfa Slab One|3|22,23,33|4|1
-Fredoka|1|22|4,7|1
-Orbitron|1|22|4,7|1
-Hind|1|9,22,23|4,7|1
-Cinzel|2|22,23|4,7|1
-Tajawal|1|1,22|4,7|1
-Pacifico|4|7,22,23,33|4|1
-Bungee|3|22,23,33|4|1
-Lobster|3|7,22,23|4|1
-Comfortaa|3|7,22,23,33|4,7|1
-Space Mono|5|22,23,33|4,7|1
-Satisfy|4|22|4|1
-Great Vibes|4|7,22,23,33|4|1
-Abril Fatface|3|22,23|4|1
-Permanent Marker|4|22|4|1
-Press Start 2P|3|7,22,23|4|1
-Righteous|3|22,23|4|1
-Amatic SC|4|7,22,23,33|4,7|1
-Bangers|3|22,23,33|4|1
-Kaushan Script|4|22,23|4|1
+Montserrat|1|7,22,23,33|4,7|0
+Poppins|1|9,22,23|4,7|0
+Roboto Mono|5|7,22,23,33|4,7|0
+Oswald|1|7,22,23,33|4,7|0
+DM Sans|1|22,23|4,7|0
+Raleway|1|7,22,23,33|4,7|0
+Playfair Display|2|7,22,23|4,7|0
+Nunito|1|7,22,23,33|4,7|0
+Roboto Slab|2|7,22,23,33|4,7|0
+Rubik|1|7,22,23|4,7|0
+Manrope|1|7,22,23,33|4,7|0
+Kanit|1|22,23,31,33|4,7|0
+Work Sans|1|22,23,33|4,7|0
+Lora|2|7,22,23|4,7|0
+Bebas Neue|3|22,23|4|0
+Quicksand|1|22,23,33|4,7|0
+JetBrains Mono|5|7,22,23,33|4,7|0
+Mulish|1|7,22,23,33|4,7|0
+Prompt|1|22,23,31,33|4,7|0
+Noto Serif|2|7,22,23,33|4,7|0
+Black Ops One|3|22,23|4|0
+Anton|3|22,23,33|4|0
+Dancing Script|4|22,23,33|4,7|0
+Cairo|1|1,22,23|4,7|0
+Bitter|2|7,22,23,33|4,7|0
+DM Serif Display|2|22,23|4|0
+Caveat|4|7,22,23|4,7|0
+Alfa Slab One|3|22,23,33|4|0
+Fredoka|1|22|4,7|0
+Orbitron|1|22|4,7|0
+Hind|1|9,22,23|4,7|0
+Cinzel|2|22,23|4,7|0
+Tajawal|1|1,22|4,7|0
+Pacifico|4|7,22,23,33|4|0
+Bungee|3|22,23,33|4|0
+Lobster|3|7,22,23|4|0
+Comfortaa|3|7,22,23,33|4,7|0
+Space Mono|5|22,23,33|4,7|0
+Satisfy|4|22|4|0
+Great Vibes|4|7,22,23,33|4|0
+Abril Fatface|3|22,23|4|0
+Permanent Marker|4|22|4|0
+Press Start 2P|3|7,22,23|4|0
+Righteous|3|22,23|4|0
+Amatic SC|4|7,22,23,33|4,7|0
+Bangers|3|22,23,33|4|0
+Kaushan Script|4|22,23|4|0
 Lato|1|22,23|4,7|0
 Noto Sans JP|1|7,17,22,23,33|4,7|0
 Arimo|1|7,8,12,13,16,22,23,33|4,7|0

@@ -51,8 +51,9 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -210,8 +211,8 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
         }
     }
     val measurer = rememberTextMeasurer(cacheSize = 32)
-    val eye = rememberVectorPainter(TimelineIcons.Eye)
-    val eyeOff = rememberVectorPainter(TimelineIcons.EyeOff)
+    val eye = painterResource(TimelineIcons.Eye)
+    val eyeOff = painterResource(TimelineIcons.EyeOff)
     val outline = remember { Path() }
     val strips by remember(view) { derivedStateOf { view.stripWindow() } }
     val proxies by VideoProxies.progress.collectAsState()
@@ -1040,7 +1041,7 @@ private fun DrawScope.drawRow(
     } else {
         drawGrabLines(Offset(size.width - HandleInset.toPx(), centre))
     }
-    drawHeader(top, eye, layer.labelColour, layer.id in MultiSelect.ids)
+    drawHeader(top, eye, layer.labelColour, layer.id in MultiSelect.ids, layer.hidden)
 }
 
 private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Float, bottom: Float, stripe: Float, picture: StripPicture?, startTime: Int, pxPerMs: Float, text: Boolean = false) {
@@ -1151,7 +1152,7 @@ private fun DrawScope.drawGrabLines(centre: Offset) {
     }
 }
 
-private fun DrawScope.drawHeader(top: Float, eye: Painter, tag: LabelColour?, checked: Boolean) {
+private fun DrawScope.drawHeader(top: Float, eye: Painter, tag: LabelColour?, checked: Boolean, hidden: Boolean = false) {
     val height = (RowHeight - HeaderInset * 2).toPx()
     val topLeft = Offset(-height, top + HeaderInset.toPx())
     val pill = Size(HeaderWidth.toPx() + height, height)
@@ -1174,7 +1175,7 @@ private fun DrawScope.drawHeader(top: Float, eye: Painter, tag: LabelColour?, ch
     }
     val icon = eye.intrinsicSize
     translate(EyeCentre.toPx() - icon.width / 2, top + (RowHeight.toPx() - icon.height) / 2) {
-        with(eye) { draw(icon) }
+        with(eye) { draw(icon, colorFilter = ColorFilter.tint(if (hidden) Am.OnDarkDim else Am.OnDark)) }
     }
 }
 

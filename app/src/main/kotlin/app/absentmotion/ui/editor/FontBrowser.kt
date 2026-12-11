@@ -4,6 +4,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.rememberLauncherForActivityResult
 import app.absentmotion.platform.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -21,6 +22,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import app.absentmotion.platform.LocalContext
+import app.absentmotion.platform.Toast
+import app.absentmotion.ui.animation.AnimatedWebpView
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -59,11 +65,18 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
     val downloads by library.revision.collectAsState()
     var error by remember { mutableStateOf<FontError?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     LaunchedEffect(search != null) { if (search != null) { searchFocus.requestFocus(); keyboard?.show() } else keyboard?.hide() }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         scope.launch {
             val failures = mutableListOf<String>()
-            uris.forEach { uri -> runCatching { library.import(uri) }.onFailure { failures.add(uri.lastPathSegment ?: "") } }
+            var importedCount = 0
+            uris.forEach { uri ->
+                runCatching { library.importAll(uri) }
+                    .onSuccess { importedCount += it.size }
+                    .onFailure { failures.add(uri.lastPathSegment ?: "") }
+            }
+            if (importedCount > 0) Toast.makeText(context, context.getString(R.string.import_fonts) + " ($importedCount)", Toast.LENGTH_SHORT).show()
             if (failures.isNotEmpty()) error = FontError(R.string.font_import_failed_title, R.string.font_import_failed_body, failures.joinToString("\n"))
             revision++
         }
@@ -105,6 +118,9 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 else BasicTextField(search.orEmpty(), { search = it }, Modifier.weight(1f).focusRequester(searchFocus), textStyle = TextStyle(color = Favourite, fontSize = 16.sp),
                     singleLine = true, decorationBox = { inner -> if (search.isNullOrEmpty()) Text(stringResource(R.string.type_here_to_search), color = Am.OnDark.copy(alpha = .3f), fontSize = 16.sp); inner() })
+                FontIconButton(TextIcons.Import, stringResource(R.string.import_fonts), Modifier.testTag("font_import_button")) {
+                    importer.launch(arrayOf("*/*"))
+                }
                 FontIconButton(if (search == null) TextIcons.Search else TextIcons.Tick, if (search == null) stringResource(R.string.font_search) else stringResource(R.string.done)) {
                     search = if (search == null) "" else null
                 }
@@ -118,9 +134,9 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                         FontPreview(library, entry.name.xml, "Abcdefg", Modifier.align(Alignment.TopCenter).padding(top = 13.dp, start = 10.dp, end = 10.dp).fillMaxWidth().height(46.dp))
                         Text(entry.name.label, Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 25.dp, bottom = 13.dp),
                             color = Am.OnDark, fontSize = 12.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        if (entry.category == 100) Icon(TextIcons.Import, stringResource(R.string.font_imported), Modifier.padding(8.dp).size(13.dp), tint = Am.OnDark.copy(alpha = .38f))
-                        if (needsDownload) Icon(TextIcons.Cloud, stringResource(R.string.font_downloads_when_chosen), Modifier.align(Alignment.TopEnd).padding(8.dp).size(15.dp), tint = Am.OnDark.copy(alpha = .38f))
-                        Icon(if (entry.name.xml in favourites) TextIcons.FilledStar else TextIcons.Star, stringResource(R.string.font_favorite), Modifier.align(Alignment.BottomEnd).size(34.dp).clickable {
+                        if (entry.category == 100) Icon(painterResource(TextIcons.Import), stringResource(R.string.font_imported), Modifier.padding(8.dp).size(13.dp), tint = Am.OnDark.copy(alpha = .38f))
+                        if (needsDownload) Icon(painterResource(TextIcons.Cloud), stringResource(R.string.font_downloads_when_chosen), Modifier.align(Alignment.TopEnd).padding(8.dp).size(15.dp), tint = Am.OnDark.copy(alpha = .38f))
+                        Icon(painterResource(if (entry.name.xml in favourites) TextIcons.FilledStar else TextIcons.Star), stringResource(R.string.font_favorite), Modifier.align(Alignment.BottomEnd).size(34.dp).clickable {
                             library.favourite(entry.name.xml); revision++
                         }.padding(7.dp), tint = if (entry.name.xml in favourites) Favourite else Am.OnDark.copy(alpha = .38f))
                     }
@@ -162,14 +178,18 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp), color = Am.OnDark)
                 Row(Modifier.height(48.dp).fillMaxWidth().clickable { importer.launch(arrayOf("*/*")) }, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(TextIcons.Import, null, Modifier.padding(6.dp).size(28.dp), tint = Am.OnDark)
+                    Icon(painterResource(TextIcons.Import), null, Modifier.padding(6.dp).size(28.dp), tint = Am.OnDark)
                     Spacer(Modifier.width(24.dp)); Text(stringResource(R.string.import_fonts), color = Am.OnDark, fontSize = 16.sp)
                 }
             }
         }
     }
     if (loading) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).clickable(interactionSource = null, indication = null) {}, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(color = Favourite); Text(stringResource(R.string.loading_font), color = Color.White, fontSize = 16.sp) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AnimatedWebpView("animations/anim_loading.webp", stringResource(R.string.loading_font), Modifier.size(44.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.loading_font), color = Color.White, fontSize = 16.sp)
+        }
     }
     deleting?.let { entry -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(stringResource(R.string.remove_this_imported_font)) }, text = { Text(entry.name.label) },
         confirmButton = { TextButton({ library.deleteImported(entry.name.xml); deleting = null; revision++ }) { Text(stringResource(R.string.delete_font), color = Am.Accent) } },
@@ -199,9 +219,9 @@ private val LanguageLabels = mapOf(
 )
 
 @Composable
-internal fun FontIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(42.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(24.dp), tint = Am.OnDark)
+internal fun FontIconButton(@DrawableRes icon: Int, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.size(42.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), label, Modifier.size(24.dp), tint = Am.OnDark)
     }
 }
 

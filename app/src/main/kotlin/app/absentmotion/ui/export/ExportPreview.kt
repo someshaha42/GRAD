@@ -63,8 +63,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -144,9 +145,9 @@ private fun SequencePreview(uris: List<Uri>) {
 }
 
 @Composable
-private fun StepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(@DrawableRes icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(62.dp).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, description, tint = animatedColor(if (enabled) Am.OnScrim else Dim))
+        Icon(painterResource(icon), description, tint = animatedColor(if (enabled) Am.OnScrim else Dim))
     }
 }
 
@@ -184,7 +185,7 @@ private fun FilePreview(uri: Uri) {
         }.getOrNull() ?: uri.lastPathSegment ?: ""
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Icon(ExportIcons.File, null, Modifier.size(72.dp), tint = Am.OnScrim)
+        Icon(painterResource(ExportIcons.File), null, Modifier.size(72.dp), tint = Am.OnScrim)
         Spacer(Modifier.height(14.dp))
         Text(name, color = Am.OnScrim, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
@@ -266,7 +267,7 @@ private fun VideoPreview(uri: Uri) {
         Ltr { Row(Modifier.fillMaxWidth().height(62.dp).fadeInWhen(ready, from = 0.35f), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(62.dp).clickable(enabled = ready, onClick = ::toggle), contentAlignment = Alignment.Center) {
                 Crossfade(playing, animationSpec = Motion.fast(), label = "play") {
-                    Icon(if (it) ExportIcons.Pause else ExportIcons.Play, stringResource(if (it) R.string.export_pause else R.string.export_play), tint = Am.OnScrim)
+                    Icon(painterResource(if (it) ExportIcons.Pause else ExportIcons.Play), stringResource(if (it) R.string.export_pause else R.string.export_play), tint = Am.OnScrim)
                 }
             }
             SeekBar(

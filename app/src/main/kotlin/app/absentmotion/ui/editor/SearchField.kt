@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.theme.Am
@@ -79,7 +80,7 @@ internal fun SearchField(
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(autoFocus) { if (autoFocus) requester.requestFocus() }
     Row(modifier.clip(RoundedCornerShape(6.dp)).background(background).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(TextIcons.Search, null, Modifier.size(16.dp), tint = faint)
+        Icon(painterResource(TextIcons.Search), null, Modifier.size(16.dp), tint = faint)
         BasicTextField(
             text, onChange, Modifier.weight(1f).padding(start = 6.dp).focusRequester(requester),
             textStyle = TextStyle(color = content, fontSize = 14.sp), singleLine = true, cursorBrush = SolidColor(content),
@@ -92,7 +93,7 @@ internal fun SearchField(
             },
         )
         Box(Modifier.size(32.dp).then(if (text.isEmpty()) Modifier else Modifier.clickable { onChange(""); requester.requestFocus(); keyboard?.show() }), Alignment.Center) {
-            if (text.isNotEmpty()) Icon(ChromeIcons.CloseThick, stringResource(R.string.search_clear), Modifier.size(16.dp), tint = content)
+            if (text.isNotEmpty()) Icon(painterResource(ChromeIcons.CloseThick), stringResource(R.string.search_clear), Modifier.size(16.dp), tint = content)
         }
     }
 }

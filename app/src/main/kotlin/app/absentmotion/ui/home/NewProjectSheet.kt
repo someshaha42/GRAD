@@ -79,6 +79,7 @@ import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.theme.presenceScrim
 import kotlin.math.roundToInt
 import androidx.annotation.StringRes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
@@ -262,7 +263,7 @@ private fun SheetBody(form: Form, onClose: () -> Unit, onCamera: () -> Unit, onC
         Spacer(Modifier.height(16.dp))
         Row(Modifier.padding(horizontal = 32.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Row(Modifier.height(48.dp).clickable(onClick = onCamera), verticalAlignment = Alignment.CenterVertically) {
-                Icon(CameraIcons.Camera, null, Modifier.size(20.dp), tint = Ink)
+                Icon(painterResource(CameraIcons.Camera), null, Modifier.size(20.dp), tint = Ink)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.from_camera), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             }
@@ -275,7 +276,7 @@ private fun SheetBody(form: Form, onClose: () -> Unit, onCamera: () -> Unit, onC
             Modifier.align(Alignment.CenterHorizontally).size(60.dp).clickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
+            Icon(painterResource(HomeIcons.Close), stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
         }
     }
 }
@@ -316,7 +317,7 @@ private fun NameField(form: Form) {
             Modifier.align(Alignment.CenterEnd).offset(x = 12.dp).size(48.dp).clickable { form.name = "" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(HomeIcons.ClearCircle, stringResource(R.string.newproject_clear_title), Modifier.size(24.dp), tint = Ink)
+            Icon(painterResource(HomeIcons.ClearCircle), stringResource(R.string.newproject_clear_title), Modifier.size(24.dp), tint = Ink)
         }
     }
 }
@@ -331,7 +332,7 @@ private fun AspectRow(form: Form) {
         }
         val custom = form.aspect == CUSTOM
         AspectButton(31.dp, 31.dp, custom, onClick = { form.aspect = CUSTOM }) {
-            Icon(HomeIcons.Pencil, stringResource(R.string.newproject_custom_aspect), Modifier.size(16.dp), tint = if (custom) Am.OnAccent else Am.HomeDim)
+            Icon(painterResource(HomeIcons.Pencil), stringResource(R.string.newproject_custom_aspect), Modifier.size(16.dp), tint = if (custom) Am.OnAccent else Am.HomeDim)
         }
     }
 }
@@ -435,7 +436,7 @@ private fun DropdownField(
                 Spacer(Modifier.width(8.dp))
             }
             Text(text, Modifier.weight(1f), color = Am.HomeInk, fontSize = 16.sp, maxLines = 1)
-            Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.HomeInk)
+            Icon(painterResource(HomeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.HomeInk)
         }
         RefMenu(open, { open = false }, ListColor, FieldShape, Modifier.width(180.dp), maxHeight = 330.dp) { menu { open = false } }
     }
@@ -470,7 +471,7 @@ private fun CustomSize(form: Form) {
         val tint = if (form.linked) Am.Navy else Am.HomeFaint
         Box(Modifier.size(44.dp).clickable(onClick = form::toggleLink), contentAlignment = Alignment.Center) {
             Box(Modifier.size(27.dp).border(1.dp, tint, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(HomeIcons.Link, stringResource(R.string.newproject_link), Modifier.size(20.dp), tint = tint)
+                Icon(painterResource(HomeIcons.Link), stringResource(R.string.newproject_link), Modifier.size(20.dp), tint = tint)
             }
         }
         NumberField(form.customH, form::editHeight, form::commitSides, Modifier.width(68.dp))

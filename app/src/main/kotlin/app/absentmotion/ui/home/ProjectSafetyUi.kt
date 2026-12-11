@@ -17,9 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import app.absentmotion.ui.animation.AnimatedWebpView
+import app.absentmotion.ui.animation.WebpSolidBackdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,14 +68,21 @@ fun OpeningOverlay(onCancel: () -> Unit) {
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(250); shown = true; delay(4750); slow = true }
     Box(
-        Modifier.fillMaxSize().background(if (shown) Color.Black.copy(alpha = 0.35f) else Color.Transparent).pointerInput(Unit) { detectTapGestures { } },
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,
     ) {
-        if (shown) Column(Modifier.size(220.dp, 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(Modifier.size(44.dp), color = Am.Accent)
-            if (slow) {
-                Text(stringResource(R.string.still_working), Modifier.padding(top = 16.dp), color = Color.White, fontSize = 15.sp)
-                TextButton(onCancel) { Text(stringResource(R.string.cancel), color = Color.White, fontSize = 15.sp) }
+        if (shown) {
+            WebpSolidBackdrop(R.drawable.bg_solid_scrim, Modifier.matchParentSize())
+            Column(Modifier.size(220.dp, 160.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedWebpView(
+                    assetPath = "animations/anim_loading.webp",
+                    contentDescription = stringResource(R.string.anim_loading_desc),
+                    modifier = Modifier.size(64.dp),
+                )
+                if (slow) {
+                    Text(stringResource(R.string.still_working), Modifier.padding(top = 12.dp), color = Color.White, fontSize = 15.sp)
+                    TextButton(onCancel) { Text(stringResource(R.string.cancel), color = Color.White, fontSize = 15.sp) }
+                }
             }
         }
     }

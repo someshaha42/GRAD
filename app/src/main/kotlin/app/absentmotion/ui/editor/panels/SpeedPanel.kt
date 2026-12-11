@@ -15,9 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -158,6 +158,6 @@ private fun RetimeGlyph(index: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun PaceIcon(icon: ImageVector, modifier: Modifier) {
+private fun PaceIcon(@DrawableRes icon: Int, modifier: Modifier) {
     Box(modifier, Alignment.Center) { PanelIcon(icon, Am.Caption, size = 22.dp) }
 }

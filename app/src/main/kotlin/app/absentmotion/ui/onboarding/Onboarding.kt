@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -57,14 +58,17 @@ import app.absentmotion.i18n.AppLanguage
 import app.absentmotion.i18n.applyLanguage
 import app.absentmotion.i18n.currentLanguage
 import app.absentmotion.library.AppSettings
+import app.absentmotion.audio.SoundFxManager
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.platform.DialogStatusBarIcons
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.sheetDialogProperties
+import app.absentmotion.ui.animation.AnimatedWebpView
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.editor.PhoneScreen
 import app.absentmotion.ui.home.HomeIcons
 import app.absentmotion.ui.home.TitleBar
+import app.absentmotion.ui.interaction.interactiveTouch
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.enterFade
 import kotlinx.coroutines.CancellationException
@@ -112,6 +116,7 @@ fun Onboarding(settings: AppSettings, first: FirstRun, engine: () -> EngineThrea
                 }
                 OnboardingStep.Check -> CheckStep(engine) {
                     settings.onboarding = ONBOARDING_DONE
+                    SoundFxManager.playDone(context)
                     onDone()
                 }
             }
@@ -125,7 +130,21 @@ private fun LanguageStep(onContinue: (AppLanguage) -> Unit) {
     val top = remember { currentLanguage(context) }
     var chosen by rememberSaveable { mutableStateOf(top) }
     Column(Modifier.fillMaxSize().enterFade()) {
-        Heading(stringResource(R.string.onboarding_language_title))
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AnimatedWebpView(
+                assetPath = "animations/anim_intro.webp",
+                contentDescription = stringResource(R.string.anim_intro_desc),
+                modifier = Modifier.size(56.dp),
+            )
+            Text(
+                stringResource(R.string.onboarding_language_title),
+                color = Am.Navy, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold,
+            )
+        }
         LanguageList(top, chosen, Modifier.weight(1f)) { chosen = it }
         Footer {
             Text(
@@ -267,14 +286,15 @@ private fun LanguageRow(language: AppLanguage, chosen: Boolean, ui: Locale, onCl
     Row(
         Modifier.fillMaxWidth().height(62.dp).clip(shape).background(Am.Card)
             .border(2.dp, if (chosen) Am.Navy else Color.Transparent, shape)
-            .selectable(chosen, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp),
+            .interactiveTouch("menu_item", role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(language.nativeName, color = Am.HomeInk, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             if (!local.equals(language.nativeName, ignoreCase = true)) Text(local, color = Am.HomeMid, fontSize = 13.sp, maxLines = 1)
         }
-        Box(Modifier.size(24.dp)) { if (chosen) Icon(PanelIcons.Check, null, Modifier.size(24.dp), tint = Am.Navy) }
+        Box(Modifier.size(24.dp)) { if (chosen) Icon(painterResource(PanelIcons.Check), null, Modifier.size(24.dp), tint = Am.Navy) }
     }
 }
 
@@ -301,7 +321,7 @@ private fun Footer(content: @Composable () -> Unit) {
 private fun FilledButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(52.dp).alpha(if (enabled) 1f else 0.55f).clip(RoundedCornerShape(14.dp)).background(Am.Navy)
-            .clickable(enabled = enabled, onClick = onClick),
+            .interactiveTouch("primary_cta", enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = Am.OnNavy, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }
@@ -310,7 +330,7 @@ private fun FilledButton(label: String, enabled: Boolean, onClick: () -> Unit) {
 private fun PlainButton(label: String, visible: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(46.dp).alpha(if (visible) (if (enabled) 1f else 0.45f) else 0f).clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = visible && enabled, onClick = onClick),
+            .interactiveTouch("menu_item", enabled = visible && enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
 }

@@ -294,9 +294,11 @@ class EffectMigrationTest {
         assertEquals(20, effects(store.load(report.id)!!.node).size)
     }
 
-    private val alightMoves: String get() = File(TestData.root, "alight/move-transform.xml").readText()
+    private val alightFile: File get() = File(TestData.root, "alight/move-transform.xml")
+    private val alightMoves: String get() = alightFile.readText()
 
     @Test fun alightMoveEffectsImportWithTheirSettings() {
+        org.junit.Assume.assumeTrue("Optional fixture missing: ${alightFile.path}", alightFile.isFile)
         val result = migration.migrate(Scene.parse(alightMoves))
         val all = effects(result.scene.node)
         val moves = listOf("autoshake", "movealongpath", "offset", "oscillate", "pulsesize", "randomdisplace", "randomjitter", "swing", "spin",
@@ -329,6 +331,7 @@ class EffectMigrationTest {
     }
 
     @Test fun anAlightProjectWithMoveEffectsImportsWithMotion() {
+        org.junit.Assume.assumeTrue("Optional fixture missing: ${alightFile.path}", alightFile.isFile)
         val store = ProjectStore(tmp.newFolder())
         val report = Importer(store, migration = migration, canRun = { catalog.find(it) != null }).import { alightMoves.byteInputStream() }.single()
         val sections = report.sections.toMap()

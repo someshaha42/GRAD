@@ -21,7 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import app.absentmotion.platform.drawLiveStroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -130,7 +130,7 @@ private fun DrawingTimeBar(state: EditorState, mode: DrawingMode, modifier: Modi
             }
             val on = state.frame in keys
             Box(cell.clickable { state.toggleShapeKey(point) }, Alignment.Center) {
-                Icon(if (on) PanelIcons.KeyframeRemove else PanelIcons.Keyframe, stringResource(if (on) R.string.draw_remove_shape_keyframe else R.string.draw_add_shape_keyframe),
+                Icon(painterResource(if (on) PanelIcons.KeyframeRemove else PanelIcons.Keyframe), stringResource(if (on) R.string.draw_remove_shape_keyframe else R.string.draw_add_shape_keyframe),
                     Modifier.size(26.dp), tint = if (keys.isNotEmpty()) Am.Accent else Am.OnDark)
             }
         }
@@ -269,7 +269,7 @@ private fun FreehandPanel(mode: FreehandMode) {
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(DrawingIcons.SizeDot, null, Modifier.padding(start = 8.dp).size(22.dp), tint = Am.OnDark)
+                Icon(painterResource(DrawingIcons.SizeDot), null, Modifier.padding(start = 8.dp).size(22.dp), tint = Am.OnDark)
                 val index = Widths.indexOfLast { it <= mode.width }.coerceAtLeast(0)
                 ThinSlider(
                     index.toFloat(), { mode.resize(Widths[it.roundToInt().coerceIn(0, Widths.lastIndex)].toFloat()) },
@@ -286,7 +286,7 @@ private fun FreehandPanel(mode: FreehandMode) {
         Column(Modifier.width(59.dp).fillMaxHeight()) {
             for ((tool, icon) in listOf(DrawTool.Pen to DrawingIcons.Pen, DrawTool.Brush to DrawingIcons.Brush, DrawTool.Fill to DrawingIcons.Fill, DrawTool.Eraser to DrawingIcons.Eraser)) {
                 Box(Modifier.weight(1f).fillMaxWidth().clickable { mode.pick(tool) }, Alignment.Center) {
-                    Icon(icon, stringResource(tool.labelRes()), Modifier.size(26.dp), tint = app.absentmotion.ui.theme.animatedColor(if (mode.tool == tool) Am.Accent else Am.OnDark))
+                    Icon(painterResource(icon), stringResource(tool.labelRes()), Modifier.size(26.dp), tint = app.absentmotion.ui.theme.animatedColor(if (mode.tool == tool) Am.Accent else Am.OnDark))
                 }
             }
         }

@@ -14,9 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,7 +96,7 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                     Box(Modifier.padding(6.5.dp).fillMaxWidth().height(37.dp).clip(RowShape).background(Am.Button)
                         .clickable { state.playing = false; state.effectBrowserOpen = true }, contentAlignment = Alignment.Center) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(EffectIcons.Add, null, Modifier.size(18.dp), tint = Am.OnDark)
+                            Icon(painterResource(EffectIcons.Add), null, Modifier.size(18.dp), tint = Am.OnDark)
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.add_effect), color = Am.OnDark, fontSize = 14.sp)
                         }
@@ -120,10 +121,10 @@ private val RowShape = RoundedCornerShape(5.dp)
 private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, definition: EffectDefinition?) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(37.dp).clickable { state.effectIndex = -1 }.padding(start = 3.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(EffectIcons.Expanded, null, Modifier.padding(start = 8.dp).size(18.dp).alpha(0.9f), tint = Am.OnDark)
+        Icon(painterResource(EffectIcons.Expanded), null, Modifier.padding(start = 8.dp).size(18.dp).alpha(0.9f), tint = Am.OnDark)
         Text(definition?.name ?: effect["id"]?.substringAfterLast('.') ?: "", Modifier.weight(1f).padding(start = 6.dp, end = 4.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
         Box(Modifier.size(36.dp).clickable { menu = true }, contentAlignment = Alignment.Center) {
-            Icon(EffectIcons.MoreVert, stringResource(R.string.effects_more), Modifier.size(24.dp), tint = Am.OnDark)
+            Icon(painterResource(EffectIcons.MoreVert), stringResource(R.string.effects_more), Modifier.size(24.dp), tint = Am.OnDark)
             Presence(menu) {
                 MenuPopup(DropOrRise, { menu = false }) {
                     MenuRow(stringResource(R.string.effects_effect_info), enabled = definition != null) {
@@ -145,7 +146,7 @@ private fun EffectHeader(state: EditorState, index: Int, effect: XmlNode, defini
             }
         }
         Box(Modifier.size(36.dp).clickable { state.editSelected { it.removeEffect(index) }; state.effectIndex = -1 }, contentAlignment = Alignment.Center) {
-            Icon(ChromeIcons.Trash, stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark)
+            Icon(painterResource(ChromeIcons.Trash), stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark)
         }
     }
 }
@@ -160,13 +161,13 @@ private fun EffectListRow(state: EditorState, index: Int, effect: XmlNode, defin
         .background(Am.Field), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).fillMaxHeight().alpha(if (definition?.available == true && effect["locallyApplied"] != "true") 1f else 0.35f)
             .clickable { state.effectIndex = index }.padding(start = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(EffectIcons.Expand, null, Modifier.size(18.dp).alpha(0.3f), tint = Am.OnDark)
+            Icon(painterResource(EffectIcons.Expand), null, Modifier.size(18.dp).alpha(0.3f), tint = Am.OnDark)
             Text(definition?.name ?: effect["id"]?.substringAfterLast('.') ?: "", Modifier.padding(start = 6.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
         }
-        Icon(if (visible) EffectIcons.Eye else EffectIcons.EyeOff, stringResource(R.string.effects_visibility), Modifier.width(36.dp).clickable {
+        Icon(painterResource(if (visible) EffectIcons.Eye else EffectIcons.EyeOff), stringResource(R.string.effects_visibility), Modifier.width(36.dp).clickable {
             state.editSelected { it.withEffect(index) { node -> node.with("hidden", if (visible) "true" else null) } }
         }, tint = Am.OnDark)
-        Icon(EffectIcons.Grip, stringResource(R.string.effects_reorder), Modifier.width(32.dp).fillMaxHeight().pointerInput(state) {
+        Icon(painterResource(EffectIcons.Grip), stringResource(R.string.effects_reorder), Modifier.width(32.dp).fillMaxHeight().pointerInput(state) {
             detectDragGesturesAfterLongPress(onDragStart = { drag = 0f; held = latestIndex }, onDragEnd = { state.endGesture() }, onDragCancel = { state.endGesture() }) { change, amount ->
                 change.consume(); drag += amount.y
                 val step = 43.5.dp.toPx()
@@ -183,8 +184,8 @@ private fun EffectListRow(state: EditorState, index: Int, effect: XmlNode, defin
 }
 
 @Composable
-private fun EffectFrameButton(icon: ImageVector, description: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+private fun EffectFrameButton(@DrawableRes icon: Int, description: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark)
+        Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Am.OnDark)
     }
 }

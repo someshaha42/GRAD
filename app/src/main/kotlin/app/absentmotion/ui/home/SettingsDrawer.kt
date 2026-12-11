@@ -68,6 +68,8 @@ import app.absentmotion.ui.editor.panels.ThinSwitch
 import app.absentmotion.R
 import app.absentmotion.i18n.currentLanguage
 import app.absentmotion.ui.onboarding.LanguageDialog
+import app.absentmotion.ui.interaction.interactiveTouch
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
 private val PanelColor get() = Am.HomePanel
@@ -78,55 +80,78 @@ private val ChosenRow get() = Am.NavyHi
 internal val CardGap = 10.dp
 
 @Composable
-fun SettingsDrawer(settings: AppSettings, drawer: androidx.compose.material3.DrawerState, onRestored: () -> Unit = {}) {
-    var about by remember { mutableStateOf(false) }
-    var language by remember { mutableStateOf(false) }
-    var demoNote by remember { mutableStateOf(false) }
+fun SettingsDrawer(
+    settings: AppSettings,
+    drawer: androidx.compose.material3.DrawerState,
+    onRestored: () -> Unit = {},
+    onOpenAbout: (() -> Unit)? = null,
+) {
     ModalDrawerSheet(
         drawer, Modifier.width(280.dp), drawerShape = RectangleShape, drawerContainerColor = Am.HomeDrawer,
         windowInsets = WindowInsets(0),
     ) {
-        Column(Modifier.fillMaxWidth().background(Am.Card).statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
+        SettingsContent(
+            settings = settings,
+            onRestored = onRestored,
+            onOpenAbout = onOpenAbout,
+            modifier = Modifier.fillMaxWidth().background(Am.Card).statusBarsPadding(),
+        )
+    }
+}
+
+@Composable
+fun SettingsContent(
+    settings: AppSettings,
+    onRestored: () -> Unit = {},
+    onOpenAbout: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    var about by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf(false) }
+    var demoNote by remember { mutableStateOf(false) }
+    Column(modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
+        Text(
+            stringResource(R.string.settings), Modifier.fillMaxWidth().height(50.dp).wrapContentHeight(Alignment.CenterVertically).padding(start = 11.dp),
+            color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+        )
+        Column(Modifier.padding(horizontal = 6.dp).fillMaxWidth().clip(PanelShape).background(PanelColor)) {
+            SwitchRow(stringResource(R.string.settings_demo_mode), settings.demoMode, enabled = true) { settings.demoMode = it; demoNote = it }
+            SwitchRow(stringResource(R.string.settings_open_xml), settings.xmlUpload, enabled = true) { settings.xmlUpload = it }
+            SwitchRow(stringResource(R.string.settings_vibration), settings.vibration, enabled = true) { settings.vibration = it }
+            SwitchRow(stringResource(R.string.settings_sound_fx), settings.soundFx, enabled = true) { settings.soundFx = it }
+            SwitchRow(stringResource(R.string.settings_keep_media_copies), settings.keepMediaCopies, enabled = true) { settings.keepMediaCopies = it }
+            Divider(15.dp)
+            DurationRow(settings)
+            ThemeRow(settings)
+            Spacer(Modifier.height(10.dp))
+            Divider(10.dp)
+            Spacer(Modifier.height(6.dp))
             Text(
-                stringResource(R.string.settings), Modifier.fillMaxWidth().height(50.dp).wrapContentHeight(Alignment.CenterVertically).padding(start = 11.dp),
-                color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                stringResource(R.string.playback_resampling), Modifier.padding(start = 10.dp), color = Am.HomeMid, fontSize = 13.sp, lineHeight = 18.sp,
             )
-            Column(Modifier.padding(horizontal = 6.dp).fillMaxWidth().clip(PanelShape).background(PanelColor)) {
-                SwitchRow(stringResource(R.string.settings_demo_mode), settings.demoMode, enabled = true) { settings.demoMode = it; demoNote = it }
-                SwitchRow(stringResource(R.string.settings_open_xml), settings.xmlUpload, enabled = true) { settings.xmlUpload = it }
-                SwitchRow(stringResource(R.string.settings_vibration), settings.vibration, enabled = true) { settings.vibration = it }
-                SwitchRow(stringResource(R.string.settings_keep_media_copies), settings.keepMediaCopies, enabled = true) { settings.keepMediaCopies = it }
-                Divider(15.dp)
-                DurationRow(settings)
-                ThemeRow(settings)
-                Spacer(Modifier.height(10.dp))
-                Divider(10.dp)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.playback_resampling), Modifier.padding(start = 10.dp), color = Am.HomeMid, fontSize = 13.sp, lineHeight = 18.sp,
-                )
-                Spacer(Modifier.height(10.dp))
-                Choices(listOf(R.string.settings_level_low, R.string.settings_level_high, R.string.settings_level_ultra), settings.audioResampling) { settings.audioResampling = it }
-                Spacer(Modifier.height(8.dp))
-                Divider(10.dp)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.preview_quality), Modifier.padding(start = 10.dp), color = Am.HomeMid, fontSize = 13.sp, lineHeight = 18.sp,
-                )
-                Spacer(Modifier.height(10.dp))
-                Choices(PreviewQuality.entries.map { it.label }, settings.previewQuality.ordinal) { settings.previewQuality = PreviewQuality.entries[it] }
-                Spacer(Modifier.height(8.dp))
-                SwitchRow(stringResource(R.string.settings_preview_copies), settings.previewCopies, enabled = true) { settings.previewCopies = it }
-            }
-            PreviewCopiesRow()
-            Spacer(Modifier.height(CardGap))
-            LinkRow(stringResource(R.string.settings_language), currentLanguage(LocalContext.current).nativeName) { language = true }
-            Spacer(Modifier.height(CardGap))
-            BackupRows(settings, onRestored)
-            Spacer(Modifier.height(CardGap))
-            LinkRow(stringResource(R.string.settings_about)) { about = true }
-            CaptionModelRow()
+            Spacer(Modifier.height(10.dp))
+            Choices(listOf(R.string.settings_level_low, R.string.settings_level_high, R.string.settings_level_ultra), settings.audioResampling) { settings.audioResampling = it }
+            Spacer(Modifier.height(8.dp))
+            Divider(10.dp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.preview_quality), Modifier.padding(start = 10.dp), color = Am.HomeMid, fontSize = 13.sp, lineHeight = 18.sp,
+            )
+            Spacer(Modifier.height(10.dp))
+            Choices(PreviewQuality.entries.map { it.label }, settings.previewQuality.ordinal) { settings.previewQuality = PreviewQuality.entries[it] }
+            Spacer(Modifier.height(8.dp))
+            SwitchRow(stringResource(R.string.settings_preview_copies), settings.previewCopies, enabled = true) { settings.previewCopies = it }
         }
+        PreviewCopiesRow()
+        Spacer(Modifier.height(CardGap))
+        LinkRow(stringResource(R.string.settings_language), currentLanguage(LocalContext.current).nativeName) { language = true }
+        Spacer(Modifier.height(CardGap))
+        BackupRows(settings, onRestored)
+        Spacer(Modifier.height(CardGap))
+        LinkRow(stringResource(R.string.settings_about)) {
+            if (onOpenAbout != null) onOpenAbout() else about = true
+        }
+        CaptionModelRow()
     }
     if (language) LanguageDialog { language = false }
     if (about) AboutScreen { about = false }
@@ -147,8 +172,8 @@ private fun PreviewCopiesRow() {
     LaunchedEffect(made) { bytes = withContext(Dispatchers.IO) { VideoProxies.bytes(context) } }
     Spacer(Modifier.height(CardGap))
     Row(
-        Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(44.dp).clip(PanelShape).background(PanelColor)
-            .clickable { VideoProxies.clear(context) }.padding(start = 15.dp, end = 15.dp),
+        Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(48.dp).clip(PanelShape).background(PanelColor)
+            .interactiveTouch("menu_item") { VideoProxies.clear(context) }.padding(start = 15.dp, end = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.settings_clear_preview_copies), Modifier.weight(1f), color = Am.HomeInk, fontSize = 13.sp)
@@ -163,8 +188,8 @@ private fun CaptionModelRow() {
     if (bytes == 0L) return
     Spacer(Modifier.height(CardGap))
     Row(
-        Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(44.dp).clip(PanelShape).background(PanelColor)
-            .clickable { CaptionModel.remove(context); bytes = CaptionModel.file(context).length() }.padding(start = 15.dp, end = 15.dp),
+        Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(48.dp).clip(PanelShape).background(PanelColor)
+            .interactiveTouch("menu_item") { CaptionModel.remove(context); bytes = CaptionModel.file(context).length() }.padding(start = 15.dp, end = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.remove_caption_model), Modifier.weight(1f), color = Am.HomeInk, fontSize = 13.sp)
@@ -180,13 +205,13 @@ private fun Divider(inset: androidx.compose.ui.unit.Dp) {
 @Composable
 internal fun LinkRow(label: String, value: String? = null, onClick: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(44.dp).clip(PanelShape).background(PanelColor)
-            .clickable(onClick = onClick).padding(start = 15.dp, end = 7.dp),
+        Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(48.dp).clip(PanelShape).background(PanelColor)
+            .interactiveTouch("menu_item", onClick = onClick).padding(start = 15.dp, end = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), color = Am.HomeInk, fontSize = 13.sp)
         if (value != null) Text(value, color = Am.HomeMid, fontSize = 13.sp, maxLines = 1)
-        Icon(HomeIcons.ChevronRight, null, Modifier.size(24.dp), tint = Am.HomeMid)
+        Icon(painterResource(HomeIcons.ChevronRight), null, Modifier.size(24.dp), tint = Am.HomeMid)
     }
 }
 
@@ -217,7 +242,7 @@ private fun DurationRow(settings: AppSettings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("${settings.defaultLayerDuration}s", Modifier.weight(1f), color = Am.Navy, fontSize = 16.sp)
-                Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.Navy)
+                Icon(painterResource(HomeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.Navy)
             }
             RefMenu(open, { open = false }, Am.Navy, shape, Modifier.width(90.dp), maxHeight = 327.dp) {
                 AppSettings.LAYER_DURATIONS.forEachIndexed { i, seconds ->
@@ -265,7 +290,7 @@ private fun ThemeRow(settings: AppSettings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(settings.themeLabel.text(), Modifier.weight(1f), color = Am.Navy, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.Navy)
+                Icon(painterResource(HomeIcons.ChevronDown), null, Modifier.size(24.dp), tint = Am.Navy)
             }
             RefMenu(open, { open = false }, Am.Navy, shape, Modifier.width(210.dp), maxHeight = 327.dp) {
                 for ((id, label) in settings.themes) ThemeItem(label.text(), id == settings.theme) { settings.theme = id; open = false }

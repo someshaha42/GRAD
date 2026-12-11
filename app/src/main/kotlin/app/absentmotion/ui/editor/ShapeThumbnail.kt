@@ -18,6 +18,7 @@ import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
 import app.absentmotion.model.ShapeDef
 import app.absentmotion.model.XmlNode
+import androidx.compose.ui.res.painterResource
 import app.absentmotion.ui.theme.Am
 
 @Composable
@@ -30,8 +31,8 @@ fun ShapeThumbnail(def: ShapeDef, engine: EngineThread, modifier: Modifier = Mod
 @Composable
 fun LayerThumbnail(layer: Layer, engine: EngineThread, modifier: Modifier = Modifier) {
     if (layer.mediaFill?.video == true) { VideoLayerThumbnail(layer, modifier); return }
-    if (layer.kind == "audio") { androidx.compose.material3.Icon(AudioIcons.Note, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
-    if (layer.kind == "model") { androidx.compose.material3.Icon(PanelIcons.TabTilt, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
+    if (layer.kind == "audio") { androidx.compose.material3.Icon(painterResource(AudioIcons.Note), layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
+    if (layer.kind == "model") { androidx.compose.material3.Icon(painterResource(PanelIcons.TabTilt), layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
     val shape = XmlNode(layer.kind, layer.node.attrs.filterKeys { it in setOf("s", "fillType", "fillImage", "fillVideo", "mediaFillMode", "id", "size", "font", "wrapWidth", "align") }, layer.node.children.filter { it.name != "transform" && it.name != "fillColor" })
     ShapeIcon(shape, layer.fillColor or 0xFF000000.toInt(), layer.label, engine, modifier)
 }

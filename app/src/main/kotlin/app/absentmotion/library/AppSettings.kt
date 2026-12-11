@@ -24,11 +24,15 @@ class AppSettings(private val context: Context) {
     private var loopingPlayState by mutableStateOf(prefs.getBoolean("loopingPlay", false))
     private var xmlUploadState by mutableStateOf(prefs.getBoolean("xmlUpload", false))
     private var vibrationState by mutableStateOf(prefs.getBoolean("trimLimitVibration", true))
+    private var soundFxState by mutableStateOf(prefs.getBoolean("soundFx", true))
 
     private var themeState by mutableStateOf(prefs.getString("theme", Themes.DEFAULT)!!)
     private var customThemeState by mutableStateOf(Themes.custom(context)?.let { it.name ?: "" })
 
-    init { Am.palette = Themes.palette(context, themeState) }
+    init {
+        Am.palette = Themes.palette(context, themeState)
+        app.absentmotion.audio.SoundFxManager.enabled = soundFxState
+    }
 
     private var savedColoursState by mutableStateOf(
         prefs.getString("savedColours", null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: listOf(0x264653, 0x2A9D8F, 0xE9C46A, 0xE76F51),
@@ -61,6 +65,14 @@ class AppSettings(private val context: Context) {
     var vibration: Boolean
         get() = vibrationState
         set(value) { vibrationState = value; prefs.edit().putBoolean("trimLimitVibration", value).apply() }
+
+    var soundFx: Boolean
+        get() = soundFxState
+        set(value) {
+            soundFxState = value
+            app.absentmotion.audio.SoundFxManager.enabled = value
+            prefs.edit().putBoolean("soundFx", value).apply()
+        }
 
     private var previewCopiesState by mutableStateOf(prefs.getBoolean(app.absentmotion.media.VideoProxies.SETTING, true))
 

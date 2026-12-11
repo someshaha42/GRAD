@@ -15,9 +15,10 @@ class FontCatalogTest {
         dir.listFiles { f -> f.name.endsWith(".ttf") }.orEmpty().map { "${dir.name}/${it.name}" }
     }.toSet()
 
-    @Test fun fiftyBuiltInAndOneHundredDownloadableFamilies() {
-        assertEquals(50, bundled.map { it.name.family }.distinct().size)
-        assertEquals(100, entries.filterNot { it.bundled }.map { it.name.family }.distinct().size)
+    @Test fun twoBuiltInAndOneHundredFortyEightDownloadableFamilies() {
+        assertEquals(2, bundled.map { it.name.family }.distinct().size)
+        assertEquals(setOf("Roboto", "Inter"), bundled.map { it.name.family }.toSet())
+        assertEquals(148, entries.filterNot { it.bundled }.map { it.name.family }.distinct().size)
         assertEquals(150, entries.map { it.name.family }.distinct().size)
     }
 
@@ -65,19 +66,13 @@ class FontCatalogTest {
         }
     }
 
-    @Test fun builtInFontsCoverEveryInterfaceLanguageAndCategory() {
-        fun covering(language: String): Int {
-            val id = FontCatalog.languages.entries.first { it.value == language }.key
-            return bundled.filter { id in it.languages }.map { it.name.family }.distinct().size
-        }
-        assertEquals(50, covering("Latin"))
-        assertTrue(covering("Latin Extended") >= 45)
-        assertTrue(covering("Vietnamese") >= 25 && covering("Cyrillic") >= 20)
-        assertTrue(covering("Devanagari") >= 2 && covering("Thai") >= 2 && covering("Arabic") >= 2)
-        assertEquals(setOf(1, 2, 3, 4, 5), bundled.map { it.category }.toSet())
+    @Test fun builtInFontsIncludeCoreFamiliesAndCatalogCoversAllCategories() {
+        val allFamilies = entries.map { it.name.family }.toSet()
+        assertTrue(bundled.map { it.name.family }.containsAll(listOf("Roboto", "Inter")))
+        assertEquals(setOf(1, 2, 3, 4, 5), entries.map { it.category }.toSet())
         val popular = listOf("Montserrat", "Poppins", "Bebas Neue", "Anton", "Oswald", "Roboto", "Inter", "Playfair Display", "Lobster", "Pacifico",
             "Dancing Script", "Caveat", "Permanent Marker", "Bangers", "Press Start 2P", "Kanit", "Prompt", "Cairo", "Tajawal", "Hind")
-        assertTrue(bundled.map { it.name.family }.containsAll(popular))
+        assertTrue(allFamilies.containsAll(popular))
     }
 
     @Test fun builtInLookupPrefersTheExactFileAndFallsBackToTheNearestWeight() {

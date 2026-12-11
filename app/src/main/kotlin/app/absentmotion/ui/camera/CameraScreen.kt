@@ -1,6 +1,7 @@
 package app.absentmotion.ui.camera
 
 import android.Manifest
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -73,7 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +101,8 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.animation.WebpSolidBackdrop
+import app.absentmotion.ui.interaction.interactiveTouch
 
 private enum class Flash(@StringRes val label: Int, val mode: Int) {
     Off(R.string.camera_off, ImageCapture.FLASH_MODE_OFF), Auto(R.string.camera_auto, ImageCapture.FLASH_MODE_AUTO), On(R.string.camera_on, ImageCapture.FLASH_MODE_ON),
@@ -157,9 +160,21 @@ fun CameraScreen(aspect: Float, onClose: () -> Unit, onCaptured: (Uri, Boolean) 
                 bars.isAppearanceLightNavigationBars = false
             }
         }
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            Permitted(onClose) { mic -> CameraBody(ui, aspect, mic, onClose, onCaptured) }
-        }
+        CameraContent(aspect, onClose, onCaptured, ui)
+    }
+}
+
+@Composable
+fun CameraContent(
+    aspect: Float,
+    onClose: () -> Unit,
+    onCaptured: (Uri, Boolean) -> Unit,
+    uiState: Any? = null,
+) {
+    val ui = (uiState as? CameraUi) ?: remember { CameraUi() }
+    Box(Modifier.fillMaxSize()) {
+        WebpSolidBackdrop(R.drawable.bg_solid_dark, Modifier.matchParentSize())
+        Permitted(onClose) { mic -> CameraBody(ui, aspect, mic, onClose, onCaptured) }
     }
 }
 
@@ -201,7 +216,7 @@ private fun Permitted(onClose: () -> Unit, content: @Composable (mic: Boolean) -
         Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(CameraIcons.Camera, null, Modifier.size(48.dp), tint = Color.White)
+        Icon(painterResource(CameraIcons.Camera), null, Modifier.size(48.dp), tint = Color.White)
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.camera_access), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
@@ -367,7 +382,7 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, onClose: () ->
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clickable { if (recording) ui.recording?.stop() else onClose() }, Alignment.Center) {
-                Icon(ChromeIcons.CloseThick, stringResource(R.string.camera_close), Modifier.size(26.dp), tint = Color.White)
+                Icon(painterResource(ChromeIcons.CloseThick), stringResource(R.string.camera_close), Modifier.size(26.dp), tint = Color.White)
             }
             Box(Modifier.weight(1f), Alignment.Center) {
                 if (recording) Row(
@@ -450,14 +465,14 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, onClose: () ->
                     Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
                         .clickable { if (ui.paused) ui.recording?.resume() else ui.recording?.pause() },
                     Alignment.Center,
-                ) { Icon(if (ui.paused) ChromeIcons.Play else ChromeIcons.Pause, stringResource(if (ui.paused) R.string.camera_resume_recording else R.string.camera_pause_recording), Modifier.size(26.dp), tint = Color.White) }
+                ) { Icon(painterResource(if (ui.paused) ChromeIcons.Play else ChromeIcons.Pause), stringResource(if (ui.paused) R.string.camera_resume_recording else R.string.camera_pause_recording), Modifier.size(26.dp), tint = Color.White) }
             }
             Shutter(ui.video, recording, ui.busy || ui.countdown > 0, ready = recording || lenses?.let { it.first || it.second } == true, noCamera = lenses?.let { !it.first && !it.second } == true, ::shutter)
             val canSwitch = lenses?.let { it.first && it.second } == true && !locked
             Box(
                 Modifier.size(64.dp).alpha(if (canSwitch) 1f else 0.35f).clip(CircleShape).clickable(enabled = canSwitch) { ui.front = !ui.front },
                 Alignment.Center,
-            ) { Icon(CameraIcons.Switch, stringResource(R.string.camera_switch), Modifier.size(30.dp), tint = Color.White) }
+            ) { Icon(painterResource(CameraIcons.Switch), stringResource(R.string.camera_switch), Modifier.size(30.dp), tint = Color.White) }
         }
     }
 }
@@ -475,19 +490,19 @@ private fun Blink(count: Int) {
 }
 
 @Composable
-private fun TopButton(icon: ImageVector, caption: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun TopButton(@DrawableRes icon: Int, caption: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
     Column(
-        Modifier.size(56.dp).alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(56.dp).alpha(if (enabled) 1f else 0.35f).interactiveTouch("icon_button", enabled = enabled, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, description, Modifier.size(22.dp), tint = Color.White)
+        Icon(painterResource(icon), description, Modifier.size(22.dp), tint = Color.White)
         Text(caption, color = Color.White, fontSize = 10.sp, maxLines = 1)
     }
 }
 
 @Composable
 private fun ModeTab(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.height(40.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp), Alignment.Center) {
+    Box(Modifier.height(48.dp).interactiveTouch("tab_item", enabled = enabled, onClick = onClick).padding(horizontal = 12.dp), Alignment.Center) {
         Text(label, color = if (selected) Am.Accent else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -495,7 +510,8 @@ private fun ModeTab(label: String, selected: Boolean, enabled: Boolean, onClick:
 @Composable
 private fun Shutter(video: Boolean, recording: Boolean, waiting: Boolean, ready: Boolean, noCamera: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(76.dp).alpha(if (noCamera) 0.35f else 1f).border(4.dp, Color.White, CircleShape).padding(8.dp).clip(CircleShape).clickable(enabled = ready, onClick = onClick)
+        Modifier.size(76.dp).alpha(if (noCamera) 0.35f else 1f).border(4.dp, Color.White, CircleShape).padding(8.dp).clip(CircleShape)
+            .interactiveTouch("shutter_button", enabled = ready, onClick = onClick)
             .then(if (video || recording) Modifier else Modifier.alpha(if (waiting) 0.6f else 1f)),
         Alignment.Center,
     ) {

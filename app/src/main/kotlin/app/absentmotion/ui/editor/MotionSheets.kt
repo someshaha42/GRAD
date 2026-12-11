@@ -74,6 +74,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.i18n.UiText
@@ -92,7 +93,7 @@ internal fun TransitionButton(state: EditorState, modifier: Modifier) {
                 Modifier.size(47.dp).pressScale(press).shadow(4.dp, CircleShape).background(Am.Panel, CircleShape).border(1.8.dp, Am.OnDark, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ChromeIcons.Transition, stringResource(R.string.transition_title), Modifier.size(22.dp), tint = Am.OnDark)
+                Icon(painterResource(ChromeIcons.Transition), stringResource(R.string.transition_title), Modifier.size(22.dp), tint = Am.OnDark)
             }
         }
     }

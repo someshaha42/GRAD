@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -123,7 +125,7 @@ private fun EffectList(state: EditorState, effects: List<AudioFx>, open: (Int) -
             Box(Modifier.fillMaxSize().clip(RowShape).background(Am.Button).alpha(if (room) 1f else 0.35f)
                 .clickable(enabled = room) { adding = true }, Alignment.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(EffectIcons.Add, null, Modifier.size(18.dp), tint = Am.OnDark)
+                    Icon(painterResource(EffectIcons.Add), null, Modifier.size(18.dp), tint = Am.OnDark)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.add_audio_effect), color = Am.OnDark, fontSize = 14.sp)
                 }
@@ -153,13 +155,13 @@ private fun EffectRow(state: EditorState, index: Int, fx: AudioFx, count: Int, o
         verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).fillMaxHeight().alpha(if (known && !fx.bypass) 1f else 0.35f).clickable(enabled = known, onClick = open)
             .padding(start = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(EffectIcons.Expand, null, Modifier.size(18.dp).alpha(0.3f), tint = Am.OnDark)
+            Icon(painterResource(EffectIcons.Expand), null, Modifier.size(18.dp).alpha(0.3f), tint = Am.OnDark)
             Text(fx.kind?.let { stringResource(it.label) } ?: stringResource(R.string.audiofx_unknown_effect), Modifier.padding(start = 6.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
         }
-        Icon(if (fx.bypass) EffectIcons.EyeOff else EffectIcons.Eye, stringResource(if (fx.bypass) R.string.audiofx_turn_on else R.string.audiofx_bypass), Modifier.width(36.dp).fillMaxHeight().clickable {
+        Icon(painterResource(if (fx.bypass) EffectIcons.EyeOff else EffectIcons.Eye), stringResource(if (fx.bypass) R.string.audiofx_turn_on else R.string.audiofx_bypass), Modifier.width(36.dp).fillMaxHeight().clickable {
             state.editSelected { it.updateAudioEffect(index) { e -> e.withBypass(!e.bypass) } }
         }, tint = Am.OnDark)
-        Icon(EffectIcons.Grip, stringResource(R.string.audiofx_reorder), Modifier.width(32.dp).fillMaxHeight().pointerInput(state) {
+        Icon(painterResource(EffectIcons.Grip), stringResource(R.string.audiofx_reorder), Modifier.width(32.dp).fillMaxHeight().pointerInput(state) {
             detectDragGesturesAfterLongPress(onDragStart = { drag = 0f; held = latest }, onDragEnd = { state.endGesture() }, onDragCancel = { state.endGesture() }) { change, amount ->
                 change.consume()
                 drag += amount.y
@@ -180,14 +182,14 @@ private fun EffectDetail(state: EditorState, index: Int, fx: AudioFx, close: () 
     Column(Modifier.fillMaxSize().padding(6.5.dp).clip(RowShape).background(Am.Field)) {
         Row(Modifier.fillMaxWidth().height(RowHeight).padding(start = 3.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).fillMaxHeight().clickable(onClick = close), verticalAlignment = Alignment.CenterVertically) {
-                Icon(EffectIcons.Expanded, null, Modifier.padding(start = 8.dp).size(18.dp).alpha(0.9f), tint = Am.OnDark)
+                Icon(painterResource(EffectIcons.Expanded), null, Modifier.padding(start = 8.dp).size(18.dp).alpha(0.9f), tint = Am.OnDark)
                 Text(stringResource(kind.label), Modifier.padding(start = 6.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
             }
             Box(Modifier.size(36.dp).clickable { state.editSelected { it.updateAudioEffect(index) { e -> e.reset() } } }, Alignment.Center) {
-                Icon(ChromeIcons.Undo, stringResource(R.string.audiofx_reset), Modifier.size(22.dp), tint = Am.OnDark)
+                Icon(painterResource(ChromeIcons.Undo), stringResource(R.string.audiofx_reset), Modifier.size(22.dp), tint = Am.OnDark)
             }
             Box(Modifier.size(36.dp).clickable { close(); state.editSelected { it.withAudioEffects(it.audioEffects.filterIndexed { i, _ -> i != index }) } }, Alignment.Center) {
-                Icon(ChromeIcons.Trash, stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark)
+                Icon(painterResource(ChromeIcons.Trash), stringResource(R.string.delete), Modifier.size(22.dp), tint = Am.OnDark)
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -265,9 +267,9 @@ private fun ChoiceRow(param: FxParam, value: Float, set: (Float) -> Unit) {
 }
 
 @Composable
-private fun FrameButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+private fun FrameButton(@DrawableRes icon: Int, description: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick), Alignment.Center) {
-        Icon(icon, description, Modifier.size(24.dp), tint = Am.OnDark)
+        Icon(painterResource(icon), description, Modifier.size(24.dp), tint = Am.OnDark)
     }
 }
 

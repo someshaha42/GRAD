@@ -43,8 +43,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.annotation.DrawableRes
 import app.absentmotion.platform.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import app.absentmotion.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -230,24 +231,24 @@ private fun TemplateCard(
 }
 
 @Composable
-private fun Fact(icon: ImageVector, text: String) {
+private fun Fact(@DrawableRes icon: Int, text: String) {
     Row(Modifier.widthIn(min = 85.dp).height(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(16.dp), tint = Grey)
+        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = Grey)
         Spacer(Modifier.width(6.dp))
         Text(text, color = FactText, fontSize = 12.sp, maxLines = 1)
     }
 }
 
 @Composable
-private fun Menu(open: Boolean, onOpen: (Boolean) -> Unit, vararg rows: Pair<Pair<String, ImageVector>, () -> Unit>) {
+private fun Menu(open: Boolean, onOpen: (Boolean) -> Unit, vararg rows: Pair<Pair<String, Int>, () -> Unit>) {
     Box {
-        Box(Modifier.size(48.dp).clickable { onOpen(true) }, contentAlignment = Alignment.Center) { Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey) }
+        Box(Modifier.size(48.dp).clickable { onOpen(true) }, contentAlignment = Alignment.Center) { Icon(painterResource(HomeIcons.More), stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey) }
         Box(Modifier.align(Alignment.BottomEnd).offset(y = 8.dp)) {
             RefMenu(open, { onOpen(false) }, Am.Card, RoundedCornerShape(14.dp), Modifier.width(246.dp)) {
                 for ((label, action) in rows) {
                     Row(Modifier.fillMaxWidth().height(48.dp).clickable(onClick = action).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(label.first, Modifier.weight(1f), color = Am.HomeInk, fontSize = 16.sp)
-                        Icon(label.second, null, Modifier.size(24.dp), tint = Am.HomeInk)
+                        Icon(painterResource(label.second), null, Modifier.size(24.dp), tint = Am.HomeInk)
                     }
                 }
             }
